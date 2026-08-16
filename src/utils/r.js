@@ -438,3 +438,166 @@ export function evaluatePortfolio({ open = [], closed = [], portfolioSize = 0 } 
 }
 
 export { systemMetrics, computeHeat };
+
+function firstBuy(executions) {
+  return (executions || []).find((e) => e && e.side === 'BUY');
+}
+
+function runningAvgCost(buys) {
+  let cost = 0;
+  let shares = 0;
+  for (const e of buys) {
+    const n = e.shares || 0;
+    cost += (e.price || 0) * n;
+    shares += n;
+  }
+  return shares > 0 ? cost / shares : 0;
+}
+
+/**
+ * Derive one Trade from its Executions and frozen anchors.
+ * Remaining shares, Average Cost, 1R, and P&L are not stored.
+ */
+export function evaluateTrade({
+  executions = [],
+  initialStop,
+  currentStop,
+  currentPrice,
+  initialEntryPrice,
+  initialEntryShares,
+} = {}) {
+  const fills = executions || [];
+  let remainingShares = 0;
+  const buys = [];
+  let realizedPnL = 0;
+
+  for (const e of fills) {
+    if (!e) continue;
+    if (e.side === 'BUY') {
+      remainingShares += e.shares || 0;
+      buys.push(e);
+    } else if (e.side === 'SELL') {
+      const sold = e.shares || 0;
+      remainingShares -= sold;
+      const cost =
+        e.avgCostAtSell != null ? e.avgCostAtSell : runningAvgCost(buys);
+      realizedPnL += ((e.price || 0) - cost) * sold;
+    }
+  }
+
+  const entry = firstBuy(fills);
+  const entryPrice = initialEntryPrice ?? entry?.price ?? 0;
+  const entryShares = initialEntryShares ?? entry?.shares ?? 0;
+  const stop = initialStop ?? 0;
+  const initialRisk$ = (entryPrice - stop) * entryShares;
+  const avgCost = runningAvgCost(buys);
+  const unrealizedPnL =
+    remainingShares > 0 && currentPrice != null
+      ? (currentPrice - avgCost) * remainingShares
+      : 0;
+  const openR = initialRisk$ > 0 ? unrealizedPnL / initialRisk$ : 0;
+  const tradeR = initialRisk$ > 0 ? realizedPnL / initialRisk$ : 0;
+
+  return {
+    remainingShares: Math.max(0, remainingShares),
+    avgCost,
+    initialRisk: initialRisk$,
+    initialEntryPrice: entryPrice,
+    initialEntryShares: entryShares,
+    realizedPnL,
+    unrealizedPnL,
+    openR,
+    tradeR,
+    status: remainingShares > 0 ? 'OPEN' : 'CLOSED',
+    currentStop,
+  };
+}
+
+/** Account Equity: Starting Capital + cash movements + Realized P&L. */
+export function accountEquity({
+  startingCapital = 0,
+  cashMovements = [],
+  trades = [],
+} = {}) {
+  const cash = (cashMovements || []).reduce((s, m) => s + (m.amount || 0), 0);
+  const realized = (trades || []).reduce((s, t) => s + (t.realizedPnL || 0), 0);
+  return startingCapital + cash + realized;
+}
+
+export function evaluateStoredTrade(trade) {
+  if (!trade) return null;
+  if (trade.executions) return evaluateTrade(trade);
+  return null;
+}
+
+export function openTrade(stock) {
+  const trades = stock?.trades || [];
+  for (const t of trades) {
+    const derived = evaluateStoredTrade(t);
+    if (derived && derived.status === 'OPEN') return { ...t, ...derived };
+  }
+  return null;
+}
+
+export function setupStatus(stock) {
+  const pivot = stock?.plan?.pivot;
+  const stop = stock?.plan?.stop;
+  if (pivot > 0 && stop != null && pivot > stop) return 'ready';
+  return 'watching';
+}
+
+/** Split Stocks into Watching / Ready / Open (derived) / CLOSED Trade archive. */
+export function watchlistBuckets(stocks = []) {
+  const watching = [];
+  const ready = [];
+  const open = [];
+  const closed = [];
+  for (const stock of stocks || []) {
+    const ot = openTrade(stock);
+    if (ot) open.push(stock);
+    else if (setupStatus(stock) === 'ready') ready.push(stock);
+    else watching.push(stock);
+    for (const t of stock.trades || []) {
+      const derived = evaluateStoredTrade(t);
+      if (derived && derived.status === 'CLOSED') {
+        closed.push({ stock, trade: { ...t, ...derived } });
+      }
+    }
+  }
+  return { watching, ready, open, closed };
+}
+
+const HARD_MAX_POSITION = 0.5;
+const CHASE_PCT = 0.05;
+
+export function chaseWarning({ pivot, fill }) {
+  if (!pivot || !fill) return { warn: false };
+  return { warn: fill > pivot * (1 + CHASE_PCT) };
+}
+
+export function hardBlocks({
+  action,
+  stock,
+  trade,
+  price,
+  accountEquity = 0,
+  positionValue = 0,
+} = {}) {
+  if (action === 'pyramidAdd') {
+    const avg = trade?.avgCost ?? 0;
+    if (price != null && avg > 0 && price <= avg) {
+      return { block: true, reason: 'averaging-down' };
+    }
+    return { block: false };
+  }
+  if (action === 'initialEntry') {
+    if (openTrade(stock)) {
+      return { block: true, reason: 'second-open-trade' };
+    }
+    if (accountEquity > 0 && positionValue > accountEquity * HARD_MAX_POSITION) {
+      return { block: true, reason: 'hard-max-position' };
+    }
+    return { block: false };
+  }
+  return { block: false };
+}

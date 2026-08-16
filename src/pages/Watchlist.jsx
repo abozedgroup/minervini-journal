@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { loadWatchlist, loadData, saveData, migrateStock, defaultStock, defaultPlan } from '../utils/storage';
+import { loadWatchlist, loadData, saveData, migrateStock, migrateSettings, defaultStock, defaultPlan } from '../utils/storage';
 import { migrateStrategy } from '../utils/strategySchema';
 import { mergeTradesIntoWatchlist, migrateStockToPhaseModel, STATUS } from '../utils/stockSchema';
 import { calcRR, calcShares, calcRMultiple, calcRRFromResistance, calcRRFromResistancePrice, calcRiskPctFromTriggerStop, calcRiskAmount } from '../utils/calculations';
 import { calcSlippage } from '../utils/stockCalcs';
 import { defaultSettings, calcPositionPct, getTradeTotalShares, getTradeAvgCost, getTradeRemainingShares, getTradePositionValue, getTradeRiskMetrics } from '../utils/portfolioUtils';
+import { watchlistBuckets, hardBlocks, evaluateTrade, openTrade } from '../utils/r';
 import { calcPhaseReadiness, DEFAULT_PHASES } from '../utils/watchlistModel';
 import Modal from '../components/ui/Modal';
 import { useToast } from '../components/ui/Toast';
@@ -74,7 +75,9 @@ const defaultChecks = () => ({
 
 export default function Watchlist({ user }) {
   const username = user?.username || '';
-  const settings = username ? (loadData(username, 'settings', defaultSettings()) || defaultSettings()) : defaultSettings();
+  const settings = username
+    ? migrateSettings(loadData(username, 'settings', defaultSettings()) || defaultSettings())
+    : defaultSettings();
   const portfolioSize = settings.portfolioSize ?? user?.portfolioSize ?? 0;
   const navigate = useNavigate();
   const location = useLocation();
@@ -141,10 +144,29 @@ export default function Watchlist({ user }) {
     saveWatchlist(next);
   };
 
-  const watchingStocks = watchlist.filter((s) => s.status === STATUS.WATCHING);
-  const readyStocks = watchlist.filter((s) => s.status === STATUS.READY);
-  const openStocks = watchlist.filter((s) => s.status === STATUS.OPEN);
-  const closedStocks = watchlist.filter((s) => s.status === STATUS.CLOSED);
+  const buckets = watchlistBuckets(watchlist);
+  const watchingStocks = buckets.watching;
+  const readyStocks = buckets.ready;
+  const openStocks = buckets.open;
+  const closedStocks = buckets.closed.map((row) => {
+    const t = row.trade || {};
+    const firstBuy = (t.executions || []).find((e) => e.side === 'BUY');
+    const lastSell = [...(t.executions || [])].reverse().find((e) => e.side === 'SELL');
+    return {
+      ...row.stock,
+      archiveKey: `${row.stock.id}-${lastSell?.at || t.breakoutDate || 'closed'}`,
+      trade: {
+        ...(row.stock.trade || {}),
+        entryPrice: firstBuy?.price ?? row.stock.trade?.entryPrice,
+      },
+      close: {
+        ...(row.stock.close || {}),
+        closePrice: lastSell?.price ?? row.stock.close?.closePrice,
+        closeDate: lastSell?.at ?? row.stock.close?.closeDate,
+        finalR: t.tradeR ?? row.stock.close?.finalR,
+      },
+    };
+  });
   const { positions: livePositions, loading: liveLoading, lastUpdated: liveLastUpdated, error: liveError, refresh: refreshLive } = useLivePositions(openStocks, settings);
   const displayOpenStocks = livePositions.length > 0 ? livePositions : openStocks;
 
@@ -152,7 +174,7 @@ export default function Watchlist({ user }) {
     const set = new Set();
     closedStocks.forEach((s) => {
       const d = s.close?.closeDate ?? s.trade?.closeDate;
-      if (d) set.add(d.slice(0, 7));
+      if (d) set.add(String(d).slice(0, 7));
     });
     const now = new Date();
     set.add(now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
@@ -374,7 +396,7 @@ export default function Watchlist({ user }) {
               const closePrice = c.closePrice ?? t.closePrice;
               const closeDate = c.closeDate ?? t.closeDate;
               return (
-              <div key={s.id} className="bg-s1 border border-border rounded-xl p-4">
+              <div key={s.archiveKey || s.id} className="bg-s1 border border-border rounded-xl p-4">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-gold">{s.ticker}</span>
@@ -468,15 +490,48 @@ export default function Watchlist({ user }) {
           stock={closeTrade}
           onClose={() => setCloseTrade(null)}
           onConfirm={(closeData) => {
+            const existing = closeTrade.trades || [];
+            const lastSellPrice = closeData.closePrice;
+            const lastSellAt = closeData.closeDate || new Date().toISOString();
+            const trades = existing.length
+              ? existing.map((t, i) => {
+                  const isLast = i === existing.length - 1;
+                  if (!isLast) return t;
+                  const execs = [...(t.executions || [])];
+                  const derivedBuys = execs.filter((e) => e.side === 'BUY').reduce((s, e) => s + (e.shares || 0), 0);
+                  const derivedSells = execs.filter((e) => e.side === 'SELL').reduce((s, e) => s + (e.shares || 0), 0);
+                  const remaining = Math.max(0, derivedBuys - derivedSells);
+                  if (remaining > 0 && lastSellPrice != null) {
+                    const buyCost = execs.filter((e) => e.side === 'BUY');
+                    let cost = 0;
+                    let sh = 0;
+                    buyCost.forEach((e) => {
+                      cost += (e.price || 0) * (e.shares || 0);
+                      sh += e.shares || 0;
+                    });
+                    execs.push({
+                      side: 'SELL',
+                      shares: remaining,
+                      price: lastSellPrice,
+                      at: lastSellAt,
+                      avgCostAtSell: sh > 0 ? cost / sh : 0,
+                    });
+                  }
+                  return { ...t, executions: execs };
+                })
+              : existing;
             const updated = {
               ...closeTrade,
-              status: STATUS.CLOSED,
+              status: 'watching',
+              plan: defaultPlan(),
               close: closeData,
+              trades,
             };
             const next = watchlist.map((s) => (s.id === closeTrade.id ? updated : s));
             saveWatchlist(next);
             setCloseTrade(null);
             showToast(`✅ ${closeTrade.ticker} أُغلقت | ${closeData.finalR >= 0 ? '+' : ''}${closeData.finalR?.toFixed(1)}R | درجة ${closeData.grade}`);
+          }}
           }}
         />
       )}
@@ -817,9 +872,30 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
   };
 
   const savePyramidAdd = (addIndex, price, shares, note) => {
+    const campaign = openTrade(stock);
+    const derived = campaign
+      ? evaluateTrade(campaign)
+      : evaluateTrade({
+          initialStop: originalStop || stopPrice,
+          executions: [{ side: 'BUY', shares: initialShares, price: entry }],
+        });
+    if (hardBlocks({ action: 'pyramidAdd', trade: derived, price }).block) return;
     const entryItem = { date: new Date().toISOString(), price, shares, note: note || '' };
     const next = [...pyramidEntries, entryItem];
-    updateTrade({ pyramidEntries: next });
+    const trades = (stock.trades || []).length
+      ? stock.trades.map((t) => {
+          const d = evaluateTrade(t);
+          if (d.status !== 'OPEN') return t;
+          return {
+            ...t,
+            executions: [
+              ...(t.executions || []),
+              { side: 'BUY', shares, price, at: entryItem.date },
+            ],
+          };
+        })
+      : stock.trades;
+    onUpdateStock({ ...stock, trade: { ...trade, pyramidEntries: next }, trades });
     setPyramidModal(null);
   };
 

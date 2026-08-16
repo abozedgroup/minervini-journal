@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import Modal from '../ui/Modal';
 import { calcSlippage } from '../../utils/stockCalcs';
 import { calcPosition } from '../../utils/rEngine';
+import { hardBlocks, chaseWarning } from '../../utils/r';
 
 export default function ExecutionModal({ stock, settings, onClose, onConfirm }) {
   const plan = stock?.plan || {};
@@ -15,6 +16,7 @@ export default function ExecutionModal({ stock, settings, onClose, onConfirm }) 
 
   const [actualEntry, setActualEntry] = useState(pivot ? String(pivot) : '');
   const [entryDate, setEntryDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [blockReason, setBlockReason] = useState('');
 
   const entryNum = parseFloat(String(actualEntry).replace(/,/g, '')) || 0;
   const slippageResult = useMemo(
@@ -41,6 +43,22 @@ export default function ExecutionModal({ stock, settings, onClose, onConfirm }) 
 
   const handleConfirmEntry = () => {
     if (!entryNum) return;
+    const equity = settings?.startingCapital || settings?.portfolioSize || 0;
+    const positionValue = recalcShares * entryNum;
+    const blocked = hardBlocks({
+      action: 'initialEntry',
+      stock,
+      accountEquity: equity,
+      positionValue,
+    });
+    if (blocked.block) {
+      setBlockReason(
+        blocked.reason === 'second-open-trade'
+          ? 'يوجد صفقة مفتوحة على هذا السهم'
+          : 'المركز يتجاوز 50% من رأس المال'
+      );
+      return;
+    }
     const riskPerShare = entryNum - stop;
     const trade = {
       entryPrice: entryNum,
@@ -62,7 +80,28 @@ export default function ExecutionModal({ stock, settings, onClose, onConfirm }) 
     const actualRisk = riskPerShare * recalcShares;
     trade.actualRisk = actualRisk;
     trade.actualRiskPct = portfolioSize > 0 ? actualRisk / portfolioSize : 0;
-    onConfirm({ ...stock, status: 'open', trade });
+    onConfirm({
+      ...stock,
+      status: 'ready',
+      trade,
+      trades: [
+        ...(stock.trades || []),
+        {
+          pivot,
+          initialStop: stop,
+          currentStop: stop,
+          breakoutDate: trade.entryDate,
+          executions: [
+            {
+              side: 'BUY',
+              shares: recalcShares,
+              price: entryNum,
+              at: trade.entryDate,
+            },
+          ],
+        },
+      ],
+    });
     onClose();
   };
 
@@ -127,6 +166,11 @@ export default function ExecutionModal({ stock, settings, onClose, onConfirm }) 
             dir="ltr"
           />
         </div>
+
+        {chaseWarning({ pivot, fill: entryNum }).warn && (
+          <p className="text-sm text-warning">مطاردة — الدخول أعلى من Pivot بأكثر من 5%</p>
+        )}
+        {blockReason && <p className="text-sm text-red">{blockReason}</p>}
 
         <button
           type="button"

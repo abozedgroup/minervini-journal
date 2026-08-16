@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { autoGrade, migrateStock, saveUser, loadUser } from './storage.js';
+import { autoGrade, migrateStock, migrateSettings, saveUser, loadUser } from './storage.js';
 
 function stubLocalStorage() {
   const store = new Map();
@@ -56,6 +56,63 @@ describe('migrateStock', () => {
     expect(result.stars).toBe(4);
     expect(result.name).toBe('Apple');
     expect(result.ticker).toBe('AAPL');
+  });
+
+  it('turns a legacy open Stock into Watching/Ready plus an OPEN Trade of Executions', () => {
+    const result = migrateStock({
+      ticker: 'NVDA',
+      status: 'open',
+      notes: { chart: 'keep-me' },
+      strategies: ['sep'],
+      plan: { pivot: 100, stop: 90 },
+      trade: {
+        entryPrice: 100,
+        entryDate: '2026-01-01T00:00:00.000Z',
+        sharesActual: 80,
+        originalStop: 90,
+        currentStop: 90,
+        pyramidEntries: [{ price: 110, shares: 20, date: '2026-01-10T00:00:00.000Z' }],
+      },
+    });
+    expect(result.status).toBe('ready');
+    expect(result.notes.chart).toBe('keep-me');
+    expect(result.strategies).toEqual(['sep']);
+    expect(result.trades).toHaveLength(1);
+    const buys = result.trades[0].executions.filter((e) => e.side === 'BUY');
+    expect(buys).toHaveLength(2);
+    expect(result.trades[0].initialStop).toBe(90);
+    expect(result.trades[0].pivot).toBe(100);
+  });
+
+  it('archives a legacy closed Stock as Watching with a CLOSED Trade and keeps notes', () => {
+    const result = migrateStock({
+      ticker: 'NVDA',
+      status: 'closed',
+      notes: { chart: 'old thesis' },
+      plan: { pivot: 100, stop: 90 },
+      trade: {
+        entryPrice: 100,
+        entryDate: '2026-01-01T00:00:00.000Z',
+        sharesActual: 50,
+        originalStop: 90,
+        currentStop: 90,
+      },
+      close: { closePrice: 120, closeDate: '2026-02-01T00:00:00.000Z', finalR: 2 },
+    });
+    expect(result.status).toBe('watching');
+    expect(result.plan.pivot).toBeNull();
+    expect(result.notes.chart).toBe('old thesis');
+    expect(result.trades).toHaveLength(1);
+    const sides = result.trades[0].executions.map((e) => e.side);
+    expect(sides).toEqual(['BUY', 'SELL']);
+  });
+});
+
+describe('migrateSettings', () => {
+  it('copies portfolioSize into Starting Capital when missing', () => {
+    const s = migrateSettings({ portfolioSize: 50000 });
+    expect(s.startingCapital).toBe(50000);
+    expect(s.portfolioSize).toBe(50000);
   });
 });
 

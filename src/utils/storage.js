@@ -181,18 +181,103 @@ export const defaultStock = () => ({
   plan: defaultPlan(),
   trade: defaultTrade(),
   close: defaultClose(),
+  trades: [],
 });
 
 /** Settings key: mj_{username}_settings. Load via loadData(username, 'settings', defaultSettings()). */
 export const defaultSettings = () => ({
   portfolioSize: 0,
+  startingCapital: 0,
+  cashMovements: [],
   defaultRiskPct: 1.5,
   maxPositionPct: 25,
   maxTotalRiskPct: 6,
   updatedAt: null,
 });
 
-/** Run on every watchlist load to migrate items to new structure */
+export const migrateSettings = (settings = {}) => {
+  const base = { ...defaultSettings(), ...settings };
+  const startingCapital = base.startingCapital || base.portfolioSize || 0;
+  return {
+    ...base,
+    startingCapital,
+    portfolioSize: base.portfolioSize || startingCapital,
+  };
+};
+
+function runningAvg(buys) {
+  let cost = 0;
+  let shares = 0;
+  for (const b of buys) {
+    cost += (b.price || 0) * (b.shares || 0);
+    shares += b.shares || 0;
+  }
+  return shares > 0 ? cost / shares : 0;
+}
+
+function executionsFromLegacy(stock, trade, close) {
+  const executions = [];
+  const buys = [];
+  const initialShares = trade.sharesActual ?? trade.shares ?? 0;
+  if (trade.entryPrice && initialShares) {
+    const buy = {
+      side: 'BUY',
+      shares: initialShares,
+      price: trade.entryPrice,
+      at: trade.entryDate || null,
+    };
+    executions.push(buy);
+    buys.push(buy);
+  }
+  for (const p of trade.pyramidEntries || []) {
+    if (!p?.shares) continue;
+    const buy = {
+      side: 'BUY',
+      shares: p.shares,
+      price: p.price,
+      at: p.date || null,
+    };
+    executions.push(buy);
+    buys.push(buy);
+  }
+  let sold = 0;
+  for (const x of trade.partialExits || []) {
+    if (!x?.shares) continue;
+    executions.push({
+      side: 'SELL',
+      shares: x.shares,
+      price: x.price,
+      at: x.date || null,
+      avgCostAtSell: runningAvg(buys),
+    });
+    sold += x.shares;
+  }
+  const remaining = Math.max(0, buys.reduce((s, b) => s + b.shares, 0) - sold);
+  const closePrice = close?.closePrice ?? trade.closePrice;
+  const isClosed = stock.status === 'closed' || closePrice != null;
+  if (isClosed && remaining > 0 && closePrice != null) {
+    executions.push({
+      side: 'SELL',
+      shares: remaining,
+      price: closePrice,
+      at: close?.closeDate ?? trade.closeDate ?? null,
+      avgCostAtSell: runningAvg(buys),
+    });
+  }
+  return executions;
+}
+
+function campaignFromLegacy(stock, trade, close, plan) {
+  const executions = executionsFromLegacy(stock, trade, close);
+  if (executions.length === 0) return null;
+  return {
+    pivot: plan?.pivot ?? trade.entryPrice ?? null,
+    initialStop: trade.originalStop ?? plan?.stop ?? trade.stopLoss ?? null,
+    currentStop: trade.currentStop ?? trade.stopLoss ?? trade.originalStop ?? plan?.stop ?? null,
+    breakoutDate: trade.entryDate || null,
+    executions,
+  };
+}
 export const migrateStock = (stock) => {
   const hasNewPhases =
     stock.phases?.trend?.items && Array.isArray(stock.phases.trend.items);
@@ -266,6 +351,20 @@ export const migrateStock = (stock) => {
   const watch = stock.watch && typeof stock.watch === 'object'
     ? { ...defaultWatch(), ...stock.watch }
     : defaultWatch();
+  const alreadyCampaigns = Array.isArray(stock.trades) && stock.trades.length > 0;
+  const trades = alreadyCampaigns
+    ? stock.trades
+    : (() => {
+        const campaign = campaignFromLegacy(stock, trade, close, plan);
+        return campaign ? [campaign] : [];
+      })();
+  const migratingClosed = stock.status === 'closed' && !alreadyCampaigns;
+  const nextPlan = migratingClosed ? defaultPlan() : plan;
+  const hasPlan =
+    nextPlan?.pivot > 0 &&
+    nextPlan?.stop != null &&
+    Number(nextPlan.pivot) > Number(nextPlan.stop);
+  const status = hasPlan ? 'ready' : 'watching';
   return {
     ...stock,
     name: stock.name ?? stock.company ?? '',
@@ -276,11 +375,12 @@ export const migrateStock = (stock) => {
     strategies: stock.strategies || [stock.strategy].filter(Boolean),
     notes,
     phases,
-    status: stock.status || 'watching',
+    status,
     readiness: stock.readiness ?? 0,
-    plan,
+    plan: nextPlan,
     trade,
     close,
+    trades,
   };
 };
 
