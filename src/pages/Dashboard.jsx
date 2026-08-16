@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { loadData, saveData, saveUser, loadWatchlist } from '../utils/storage';
-import { calcRMultiple } from '../utils/calculations';
+import { buildImportedClosedStock } from '../utils/importClosedStock';
 import { calcPortfolioRisk, calcProgressiveExposure } from '../utils/stockCalcs';
 import { calcPortfolioHeat } from '../utils/rEngine';
 import { getConsecutiveLosses, getExposure, getSectorConcentration, getTradePositionValue, defaultSettings } from '../utils/portfolioUtils';
@@ -242,29 +242,17 @@ export default function Dashboard({ user, setUser }) {
     const shares = parseInt(form.shares?.value, 10) || 0;
     const dateStr = form.closeDate?.value || new Date().toISOString().slice(0, 10);
     if (!entry || !exit || !stop || !shares) return;
-    const rMult = calcRMultiple(entry, exit, stop);
-    const newTrade = {
+    const newStock = buildImportedClosedStock({
       id: Date.now(),
-      source: 'import',
-      ticker: (form.ticker?.value || '').toUpperCase().trim(),
+      ticker: form.ticker?.value,
       company: form.company?.value?.trim() || '',
-      setup: form.setup?.value || 'Minervini Core',
-      strategy: 'Minervini Core',
-      entryPrice: entry,
-      stopLoss: stop,
-      target: entry + (entry - stop) * 2,
+      entry,
+      exit,
+      stop,
       shares,
-      status: 'closed',
-      closePrice: exit,
-      closeDate: dateStr + (dateStr.length === 10 ? 'T12:00:00.000Z' : ''),
-      closeNote: form.notes?.value?.trim() || '',
-      closeReason: null,
-      grade: null,
-      rMultiple: rMult,
-      entryDate: dateStr + (dateStr.length === 10 ? 'T09:00:00.000Z' : ''),
-      dailyNotes: [],
-    };
-    const newStock = { id: newTrade.id, ticker: newTrade.ticker, company: newTrade.company, status: 'open', plan: { pivot: newTrade.entryPrice, stop: newTrade.stopLoss, riskPct: 1.5 }, trade: { ...newTrade, currentStop: newTrade.stopLoss, originalStop: newTrade.stopLoss } };
+      dateStr,
+      notes: form.notes?.value?.trim() || '',
+    });
     saveWatchlist([...watchlist, newStock]);
     setImportModalOpen(false);
     showToast('تم استيراد الصفقة المغلقة', 'success');
