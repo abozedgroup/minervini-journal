@@ -34,4 +34,29 @@ describe('rEngine', () => {
     expect(metrics.consecutiveWins).toBe(0);
     expect(metrics.last10WinRate).toBe(0.5);
   });
+
+  it('calcSystemMetrics uses close date for last-10 window and loss streaks', () => {
+    const oldestDates = [
+      '2020-01-01',
+      '2020-02-01',
+      '2020-03-01',
+      '2020-04-01',
+      '2020-05-01',
+      '2020-06-01',
+      '2020-07-01',
+      '2020-08-01',
+      '2020-09-01',
+      '2020-10-01',
+    ];
+    const chronological = [
+      ...oldestDates.map((closeDate) => ({ close: { finalR: 3, closeDate } })),
+      { close: { finalR: -1, closeDate: '2026-07-01' } },
+      { close: { finalR: -1, closeDate: '2026-08-01' } },
+    ];
+    const scrambled = [...chronological].reverse();
+
+    const metrics = calcSystemMetrics(scrambled);
+    expect(metrics.last10WinRate).toBe(0.8);
+    expect(metrics.consecutiveLosses).toBe(2);
+  });
 });

@@ -7,20 +7,28 @@ import { getAllStocks } from './storage';
 
 /**
  * @param {object} settings - { portfolioSize, maxPositionPct, ... }
+ * @param {Array} [allStocksInput] - optional stocks array for tests (skips localStorage)
  * @returns {object} portfolio snapshot for calcSmartPosition and UI
  */
-export function getPortfolioIntelligence(settings) {
+export function getPortfolioIntelligence(settings, allStocksInput) {
   let allStocks;
-  try {
-    allStocks = getAllStocks();
-  } catch (e) {
-    console.warn('getPortfolioIntelligence: getAllStocks failed', e);
-    allStocks = [];
+  if (Array.isArray(allStocksInput)) {
+    allStocks = allStocksInput;
+  } else {
+    try {
+      allStocks = getAllStocks();
+    } catch (e) {
+      console.warn('getPortfolioIntelligence: getAllStocks failed', e);
+      allStocks = [];
+    }
   }
   if (!Array.isArray(allStocks)) allStocks = [];
   const closedTrades = allStocks
     .filter((s) => s.status === 'closed')
-    .sort((a, b) => new Date(b.close?.closeDate || 0) - new Date(a.close?.closeDate || 0));
+    .sort(
+      (a, b) =>
+        new Date(a.close?.closeDate || 0) - new Date(b.close?.closeDate || 0)
+    );
   const openTrades = allStocks.filter((s) => s.status === 'open');
 
   const portfolioSize = settings?.portfolioSize || 0;
