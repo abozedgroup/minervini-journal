@@ -297,6 +297,9 @@ export const loadUser = (username) => {
   }
 };
 
+/** True when mj_user_<username> is present and JSON-parseable. */
+export const userExists = (username) => loadUser(username) != null;
+
 export const setCurrentUser = (username) =>
   localStorage.setItem(PREFIX + 'current', username);
 

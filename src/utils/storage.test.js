@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { autoGrade, migrateStock, saveUser, loadUser } from './storage.js';
+import { autoGrade, migrateStock, saveUser, loadUser, userExists } from './storage.js';
 
 function stubLocalStorage() {
   const store = new Map();
@@ -69,5 +69,25 @@ describe('saveUser / loadUser', () => {
     saveUser('ali', user);
     const loaded = loadUser('ali');
     expect(loaded.portfolioSize).toBe(10000);
+  });
+});
+
+describe('userExists', () => {
+  beforeEach(() => {
+    stubLocalStorage();
+  });
+
+  it('returns false when no user is stored', () => {
+    expect(userExists('ali')).toBe(false);
+  });
+
+  it('returns true after saveUser', () => {
+    saveUser('ali', { username: 'ali', portfolioSize: 1 });
+    expect(userExists('ali')).toBe(true);
+  });
+
+  it('returns false for a different username', () => {
+    saveUser('ali', { username: 'ali', portfolioSize: 1 });
+    expect(userExists('bob')).toBe(false);
   });
 });
