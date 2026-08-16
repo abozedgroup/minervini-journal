@@ -37,7 +37,13 @@ export const calcCurrentR = (currentPrice, entry, originalStop) => {
 export function calcSystemMetrics(closedTrades) {
   if (!closedTrades || closedTrades.length === 0) return null;
 
-  const rMultiples = closedTrades
+  const sortedClosed = [...closedTrades].sort(
+    (a, b) =>
+      new Date(a.close?.closeDate ?? a.closeDate ?? 0) -
+      new Date(b.close?.closeDate ?? b.closeDate ?? 0)
+  );
+
+  const rMultiples = sortedClosed
     .map((t) => t.close?.finalR ?? t.finalR ?? t.rMultiple)
     .filter((r) => r !== undefined && r !== null);
 
@@ -107,11 +113,6 @@ export function calcSystemMetrics(closedTrades) {
     return cumR;
   });
 
-  const sortedClosed = [...(closedTrades || [])].sort(
-    (a, b) =>
-      new Date(a.close?.closeDate ?? a.closeDate ?? 0) -
-      new Date(b.close?.closeDate ?? b.closeDate ?? 0)
-  );
   const firstDate = sortedClosed[0]?.close?.closeDate ?? sortedClosed[0]?.closeDate;
   const lastDate = sortedClosed[sortedClosed.length - 1]?.close?.closeDate ?? sortedClosed[sortedClosed.length - 1]?.closeDate;
   const days = daysBetween(firstDate, lastDate);

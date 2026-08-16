@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { saveUser, setCurrentUser, loadUser } from '../utils/storage';
+import { saveUser, setCurrentUser, loadUser, userExists } from '../utils/storage';
 
 const PIN_REGEX = /^\d{4,6}$/;
 
@@ -27,6 +27,10 @@ export default function Login({ setUser }) {
     const size = parseFloat(portfolioSize?.replace(/,/g, ''));
     if (!portfolioSize || isNaN(size) || size <= 0) {
       setError('أدخل حجم المحفظة بالدولار');
+      return;
+    }
+    if (userExists(user)) {
+      setError('اسم المستخدم موجود مسبقاً — سجّل الدخول');
       return;
     }
     const userData = {
