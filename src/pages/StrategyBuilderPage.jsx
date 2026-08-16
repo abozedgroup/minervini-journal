@@ -164,7 +164,7 @@ export default function StrategyBuilderPage({ formData, setFormData, onSave, onB
       <nav className="flex flex-col border-l border-border bg-s1 overflow-y-auto">
         <div className="p-3 border-b border-border">
           <p className="text-muted text-xs mb-1">{completedCount} من 7 أقسام مكتملة</p>
-          <div className="h-1.5 rounded-full bg-s2 overflow-hidden">
+          <div className="h-1.5 bg-s2 overflow-hidden">
             <div className="h-full bg-gold transition-all" style={{ width: `${progressPct}%` }} />
           </div>
         </div>
@@ -187,20 +187,20 @@ export default function StrategyBuilderPage({ formData, setFormData, onSave, onB
       {/* Content — scrollable */}
       <div className="overflow-y-auto">
         {/* Top Bar — sticky */}
-        <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur border-b border-border px-4 py-3 flex items-center justify-between gap-4">
-          <button type="button" onClick={onBack} className="text-gold hover:underline shrink-0">
-            ← رجوع
+        <header className="sticky top-0 z-10 bg-canvas border-b border-border h-12 px-4 flex items-center justify-between gap-4">
+          <button type="button" onClick={onBack} className="text-gold hover:underline shrink-0 text-sm">
+            رجوع
           </button>
           <input
             type="text"
             value={formData.name || ''}
             onChange={(e) => update('name', e.target.value)}
             placeholder="اسم الاستراتيجية"
-            className="flex-1 max-w-md bg-s2 border border-border rounded-lg px-3 py-2 text-fg text-center"
+            className="carbon-input flex-1 max-w-md text-center"
             dir="rtl"
           />
-          <button type="button" onClick={onSave} className="px-4 py-2 rounded-lg bg-gold text-black font-bold shrink-0">
-            💾 حفظ الآن
+          <button type="button" onClick={onSave} className="px-4 py-2 bg-gold text-on-primary text-sm shrink-0 hover:bg-gold-hover">
+            حفظ الآن
           </button>
         </header>
 
@@ -253,13 +253,13 @@ export default function StrategyBuilderPage({ formData, setFormData, onSave, onB
                   })}
                 </div>
                 {presetBanner && (
-                  <div className="mt-3 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-sm">
-                    <p className="text-amber-200 mb-2">✅ تم تحميل الإعدادات الافتراضية لـ {presetBanner} — عدّل كما تشاء</p>
+                  <div className="mt-3 p-3 rounded-xl bg-warning/15 border border-warning/40 text-sm">
+                    <p className="text-fg mb-2">✅ تم تحميل الإعدادات الافتراضية لـ {presetBanner} — عدّل كما تشاء</p>
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => setPresetBanner(null)} className="px-3 py-1 rounded-lg border border-amber-500/50 text-amber-200 text-xs">
+                      <button type="button" onClick={() => setPresetBanner(null)} className="px-3 py-1 rounded-lg border border-warning/50 text-fg text-xs">
                         تعديل
                       </button>
-                      <button type="button" onClick={() => setPresetBanner(null)} className="px-3 py-1 rounded-lg bg-amber-500/30 text-amber-900 dark:text-amber-100 text-xs">
+                      <button type="button" onClick={() => setPresetBanner(null)} className="px-3 py-1 border border-warning/50 text-fg text-xs">
                         قبول كما هي
                       </button>
                     </div>
@@ -427,7 +427,7 @@ export default function StrategyBuilderPage({ formData, setFormData, onSave, onB
               <p className="text-fg">
                 الاتجاه: {countTrendActive(formData.trendConditions)} شرط • الدخول: {(formData.entryConditions?.patterns || []).length} نموذج • التنفيذ: {(formData.executionConditions?.groups || []).reduce((acc, g) => acc + (g.items || []).filter((i) => i.enabled).length, 0)} بند
               </p>
-              <button type="button" onClick={onSave} className="w-full py-3 rounded-xl bg-gold text-black font-bold text-lg">
+              <button type="button" onClick={onSave} className="w-full py-3 rounded-xl bg-gold text-on-primary font-bold text-lg">
                 💾 حفظ الاستراتيجية
               </button>
             </div>
@@ -484,11 +484,11 @@ function FundamentalsScoreBar({ formData }) {
   const total = toggles.length;
   const active = toggles.filter(Boolean).length;
   const pct = total ? Math.round((active / total) * 100) : 0;
-  const barColor = pct >= 70 ? 'bg-teal' : pct >= 40 ? 'bg-gold' : 'bg-red-500';
+  const barColor = pct >= 70 ? 'bg-teal' : pct >= 40 ? 'bg-gold' : 'bg-red';
   return (
     <div className="mt-4 pt-4 border-t border-border">
       <p className="text-sm text-muted mb-1">نقاط الأساسيات: {active}/{total}</p>
-      <div className="h-2 rounded-full bg-s2 overflow-hidden">
+      <div className="h-2 bg-s2 overflow-hidden">
         <div className={`h-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
       </div>
     </div>

@@ -6,29 +6,28 @@ const PIN_REGEX = /^\d{4,6}$/;
 
 export default function Login({ setUser }) {
   const navigate = useNavigate();
-  const [tab, setTab] = useState('login'); // 'login' | 'register'
+  const [tab, setTab] = useState('login');
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [portfolioSize, setPortfolioSize] = useState('');
   const [error, setError] = useState('');
+  const [fieldError, setFieldError] = useState({});
 
   const handleRegister = (e) => {
     e.preventDefault();
     setError('');
+    const nextFields = {};
     const user = username.trim().toLowerCase();
-    if (!user) {
-      setError('أدخل اسم المستخدم');
-      return;
-    }
-    if (!PIN_REGEX.test(pin)) {
-      setError('الرقم السري يجب أن يكون 4–6 أرقام');
-      return;
-    }
+    if (!user) nextFields.username = 'أدخل اسم المستخدم';
+    if (!PIN_REGEX.test(pin)) nextFields.pin = 'الرقم السري يجب أن يكون 4-6 أرقام';
     const size = parseFloat(portfolioSize?.replace(/,/g, ''));
-    if (!portfolioSize || isNaN(size) || size <= 0) {
-      setError('أدخل حجم المحفظة بالدولار');
+    if (!portfolioSize || isNaN(size) || size <= 0) nextFields.portfolio = 'أدخل حجم المحفظة بالدولار';
+    if (Object.keys(nextFields).length) {
+      setFieldError(nextFields);
+      setError('أكمل الحقول المطلوبة');
       return;
     }
+    setFieldError({});
     const userData = {
       username: user,
       pin: btoa(pin),
@@ -43,122 +42,176 @@ export default function Login({ setUser }) {
   const handleLogin = (e) => {
     e.preventDefault();
     setError('');
+    const nextFields = {};
     const user = username.trim().toLowerCase();
-    if (!user) {
-      setError('أدخل اسم المستخدم');
-      return;
-    }
-    if (!pin) {
-      setError('أدخل الرقم السري');
+    if (!user) nextFields.username = 'أدخل اسم المستخدم';
+    if (!pin) nextFields.pin = 'أدخل الرقم السري';
+    if (Object.keys(nextFields).length) {
+      setFieldError(nextFields);
+      setError('أكمل الحقول المطلوبة');
       return;
     }
     const userData = loadUser(user);
     if (!userData || userData.pin !== btoa(pin)) {
+      setFieldError({ username: true, pin: true });
       setError('اسم المستخدم أو الرقم السري غير صحيح');
       return;
     }
+    setFieldError({});
     setCurrentUser(user);
     setUser(userData);
     navigate('/dashboard', { replace: true });
   };
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-6">
-      <h1 className="font-display text-gold text-4xl mb-2">Minervini Journal</h1>
-      <p className="text-muted text-sm mb-8 font-mono">TRADING JOURNAL</p>
-
-      <div className="w-full max-w-sm">
-        <div className="flex gap-2 mb-6 border-b border-border pb-2">
-          <button
-            type="button"
-            onClick={() => { setTab('login'); setError(''); }}
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
-              tab === 'login' ? 'bg-s2 text-gold border border-gold/50' : 'text-muted hover:text-fg'
-            }`}
-          >
-            تسجيل الدخول
-          </button>
-          <button
-            type="button"
-            onClick={() => { setTab('register'); setError(''); }}
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
-              tab === 'register' ? 'bg-s2 text-gold border border-gold/50' : 'text-muted hover:text-fg'
-            }`}
-          >
-            حساب جديد
-          </button>
-        </div>
-
-        {error && (
-          <p className="text-red text-sm mb-4 text-center">{error}</p>
-        )}
-
-        {tab === 'register' ? (
-          <form onSubmit={handleRegister} className="space-y-4">
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="اسم المستخدم"
-              className="w-full bg-s2 border border-border rounded-lg px-4 py-3 text-fg placeholder-muted focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
-              dir="rtl"
-              autoComplete="username"
-            />
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="الرقم السري (4–6 أرقام)"
-              maxLength={6}
-              className="w-full bg-s2 border border-border rounded-lg px-4 py-3 text-fg placeholder-muted focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
-              dir="rtl"
-              autoComplete="new-password"
-            />
-            <input
-              type="text"
-              value={portfolioSize}
-              onChange={(e) => setPortfolioSize(e.target.value)}
-              placeholder="حجم المحفظة (USD)"
-              className="w-full bg-s2 border border-border rounded-lg px-4 py-3 text-fg placeholder-muted focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
-              dir="ltr"
-            />
-            <button
-              type="submit"
-              className="w-full bg-gold text-black font-bold py-3 rounded-lg hover:bg-gold/90 transition-colors"
-            >
-              إنشاء الحساب
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleLogin} className="space-y-4">
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="اسم المستخدم"
-              className="w-full bg-s2 border border-border rounded-lg px-4 py-3 text-fg placeholder-muted focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
-              dir="rtl"
-              autoComplete="username"
-            />
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="الرقم السري"
-              maxLength={6}
-              className="w-full bg-s2 border border-border rounded-lg px-4 py-3 text-fg placeholder-muted focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
-              dir="rtl"
-              autoComplete="current-password"
-            />
-            <button
-              type="submit"
-              className="w-full bg-gold text-black font-bold py-3 rounded-lg hover:bg-gold/90 transition-colors"
-            >
-              دخول
-            </button>
-          </form>
-        )}
+    <div className="min-h-[100dvh] bg-canvas flex flex-col">
+      <a href="#login-form" className="skip-link">تخطي إلى النموذج</a>
+      <div className="h-8 bg-s2 text-muted text-xs flex items-center px-6 tracking-caption">
+        دفتر تداول محلي. البيانات تبقى على هذا الجهاز.
       </div>
+      <header className="h-12 border-b border-border flex items-center px-6">
+        <span className="text-sm text-fg">Minervini Journal</span>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-sm">
+          <h1 className="font-display text-[42px] leading-[1.2] text-fg mb-2">
+            {tab === 'register' ? 'حساب جديد' : 'تسجيل الدخول'}
+          </h1>
+          <p className="text-muted text-lg mb-8 max-w-[65ch]">
+            دفتر قرارات وفق قواعد مينيرفيني. بدون سيرفر، بدون بريد.
+          </p>
+
+          <div className="flex border-b border-border mb-6" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'login'}
+              onClick={() => { setTab('login'); setError(''); setFieldError({}); }}
+              className={`flex-1 py-4 px-5 text-sm rounded-none transition-colors duration-200 ${
+                tab === 'login'
+                  ? 'text-fg font-semibold border-b-2 border-gold'
+                  : 'text-muted hover:text-fg'
+              }`}
+            >
+              تسجيل الدخول
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'register'}
+              onClick={() => { setTab('register'); setError(''); setFieldError({}); }}
+              className={`flex-1 py-4 px-5 text-sm rounded-none transition-colors duration-200 ${
+                tab === 'register'
+                  ? 'text-fg font-semibold border-b-2 border-gold'
+                  : 'text-muted hover:text-fg'
+              }`}
+            >
+              حساب جديد
+            </button>
+          </div>
+
+          {error && (
+            <p className="text-red text-sm mb-4" role="alert">{error}</p>
+          )}
+
+          {tab === 'register' ? (
+            <form id="login-form" onSubmit={handleRegister} className="space-y-4" noValidate>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="reg-username" className="text-sm text-fg">اسم المستخدم</label>
+                <input
+                  id="reg-username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className={`carbon-input w-full ${fieldError.username ? 'carbon-input-error' : ''}`}
+                  dir="rtl"
+                  autoComplete="username"
+                  aria-invalid={Boolean(fieldError.username)}
+                />
+                {fieldError.username && typeof fieldError.username === 'string' && (
+                  <p className="text-xs text-red">{fieldError.username}</p>
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="reg-pin" className="text-sm text-fg">الرقم السري</label>
+                <input
+                  id="reg-pin"
+                  type="password"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                  maxLength={6}
+                  className={`carbon-input w-full ${fieldError.pin ? 'carbon-input-error' : ''}`}
+                  dir="rtl"
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(fieldError.pin)}
+                />
+                <p className="text-xs text-muted-subtle">من 4 إلى 6 أرقام</p>
+                {fieldError.pin && typeof fieldError.pin === 'string' && (
+                  <p className="text-xs text-red">{fieldError.pin}</p>
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="reg-portfolio" className="text-sm text-fg">حجم المحفظة (USD)</label>
+                <input
+                  id="reg-portfolio"
+                  type="text"
+                  value={portfolioSize}
+                  onChange={(e) => setPortfolioSize(e.target.value)}
+                  className={`carbon-input w-full ${fieldError.portfolio ? 'carbon-input-error' : ''}`}
+                  dir="ltr"
+                  aria-invalid={Boolean(fieldError.portfolio)}
+                />
+                {fieldError.portfolio && (
+                  <p className="text-xs text-red">{fieldError.portfolio}</p>
+                )}
+              </div>
+              <button type="submit" className="carbon-btn w-full">
+                إنشاء الحساب
+              </button>
+            </form>
+          ) : (
+            <form id="login-form" onSubmit={handleLogin} className="space-y-4" noValidate>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="login-username" className="text-sm text-fg">اسم المستخدم</label>
+                <input
+                  id="login-username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className={`carbon-input w-full ${fieldError.username ? 'carbon-input-error' : ''}`}
+                  dir="rtl"
+                  autoComplete="username"
+                  aria-invalid={Boolean(fieldError.username)}
+                />
+                {fieldError.username && typeof fieldError.username === 'string' && (
+                  <p className="text-xs text-red">{fieldError.username}</p>
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="login-pin" className="text-sm text-fg">الرقم السري</label>
+                <input
+                  id="login-pin"
+                  type="password"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                  maxLength={6}
+                  className={`carbon-input w-full ${fieldError.pin ? 'carbon-input-error' : ''}`}
+                  dir="rtl"
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(fieldError.pin)}
+                />
+                {fieldError.pin && typeof fieldError.pin === 'string' && (
+                  <p className="text-xs text-red">{fieldError.pin}</p>
+                )}
+              </div>
+              <button type="submit" className="carbon-btn w-full">
+                دخول
+              </button>
+            </form>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

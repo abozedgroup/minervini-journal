@@ -10,11 +10,30 @@ import StockDetail from './pages/StockDetail';
 import Strategies from './pages/Strategies';
 import Stats from './pages/Stats';
 import Sepa from './pages/Sepa';
+import NotFound from './pages/NotFound';
 import Sidebar from './components/layout/Sidebar';
 import PortfolioSetupModal from './components/portfolio/PortfolioSetupModal';
 import SmartTradeModal from './components/SmartTradeModal';
 import { loadData, saveData, loadWatchlist } from './utils/storage';
 import { defaultSettings } from './utils/portfolioUtils';
+
+function BootScreen() {
+  return (
+    <div className="min-h-[100dvh] bg-canvas" aria-busy="true" aria-label="جاري التحميل">
+      <div className="h-8 bg-s2" />
+      <div className="h-12 border-b border-border" />
+      <div className="p-6 max-w-carbon mx-auto space-y-4">
+        <div className="skeleton h-10 w-48" />
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="skeleton h-24 border border-border" />
+          ))}
+        </div>
+        <div className="skeleton h-48 border border-border" />
+      </div>
+    </div>
+  );
+}
 
 function LayoutInner({ children, user, setUser, logout }) {
   const [showOnboarding, setShowOnboarding] = useState(true);
@@ -37,9 +56,10 @@ function LayoutInner({ children, user, setUser, logout }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-bg">
+    <div className="flex min-h-[100dvh] bg-canvas">
+      <a href="#main-content" className="skip-link">تخطي إلى المحتوى</a>
       <Sidebar user={user} setUser={setUser} logout={logout} />
-      <main className="flex-1 pb-20 md:pb-0 md:mr-[220px]">{children}</main>
+      <main id="main-content" className="flex-1 pb-20 md:pb-0 md:mr-[220px]">{children}</main>
       {showSetup && (
         <PortfolioSetupModal onSave={handleSetupSave} />
       )}
@@ -67,7 +87,7 @@ const ProtectedRoute = ({ children, user }) =>
 
 export default function App() {
   const { user, setUser, logout, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <BootScreen />;
 
   return (
     <ToastProvider>
@@ -87,7 +107,7 @@ export default function App() {
                 <Route path="/strategies" element={<Strategies user={user} />} />
                 <Route path="/stats" element={<Stats user={user} />} />
                 <Route path="/sepa" element={<Sepa user={user} />} />
-                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </Layout>
           </ProtectedRoute>

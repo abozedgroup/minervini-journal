@@ -67,19 +67,19 @@ export default function CloseTradeModal({ stock, onClose, onConfirm }) {
     <Modal open={!!stock} onClose={onClose} title="إغلاق الصفقة" size="md">
       <div className="space-y-4" dir="rtl">
         <div className="grid grid-cols-3 gap-3 mb-4">
-          <div className="bg-[#0e1016] rounded p-3 text-right">
-            <p className="text-xs text-gray-500">دخلت بـ</p>
-            <p className="font-mono font-bold text-[#f0b429]">${Number(entry).toFixed(2)}</p>
+          <div className="bg-s1 rounded p-3 text-right">
+            <p className="text-xs text-muted">دخلت بـ</p>
+            <p className="font-mono font-bold text-gold">${Number(entry).toFixed(2)}</p>
           </div>
-          <div className="bg-[#0e1016] rounded p-3 text-right">
-            <p className="text-xs text-gray-500">الوقف الحالي</p>
-            <p className="font-mono font-bold text-[#ef476f]">${Number(stop).toFixed(2)}</p>
+          <div className="bg-s1 rounded p-3 text-right">
+            <p className="text-xs text-muted">الوقف الحالي</p>
+            <p className="font-mono font-bold text-red">${Number(stop).toFixed(2)}</p>
           </div>
-          <div className="bg-[#0e1016] rounded p-3 text-right">
-            <p className="text-xs text-gray-500">R الحالي</p>
+          <div className="bg-s1 rounded p-3 text-right">
+            <p className="text-xs text-muted">R الحالي</p>
             <p
               className={`font-mono font-bold ${
-                stock.live?.currentR >= 0 ? 'text-[#06d6a0]' : 'text-[#ef476f]'
+                stock.live?.currentR >= 0 ? 'text-teal' : 'text-red'
               }`}
             >
               {stock.live?.currentR != null ? `${stock.live.currentR >= 0 ? '+' : ''}${Number(stock.live.currentR).toFixed(2)}R` : '—'}
@@ -102,7 +102,7 @@ export default function CloseTradeModal({ stock, onClose, onConfirm }) {
           {closePrice && (
             <div
               className={`mt-2 p-3 rounded-lg text-right border ${
-                finalR >= 2 ? 'bg-teal-500/10 border-teal-500/30' : finalR >= 0 ? 'bg-yellow-500/10 border-yellow-500/30' : 'bg-red-500/10 border-red-500/30'
+                finalR >= 2 ? 'bg-teal/10 border-teal/30' : finalR >= 0 ? 'bg-warning/10 border-warning/30' : 'bg-red/10 border-red/30'
               }`}
             >
               <p className="text-lg font-bold font-mono">
@@ -121,7 +121,7 @@ export default function CloseTradeModal({ stock, onClose, onConfirm }) {
                           ? '🔴 خسارة — درّس الصفقة'
                           : '💀 خسارة كاملة — ماذا حدث؟'}
               </p>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 ربح/خسارة: {pnlUSD >= 0 ? '+' : ''}${pnlUSD.toLocaleString()}
               </p>
             </div>
@@ -138,8 +138,8 @@ export default function CloseTradeModal({ stock, onClose, onConfirm }) {
                 onClick={() => setExitReason(r.id)}
                 className={`p-3 rounded-lg text-right border text-sm transition-all ${
                   exitReason === r.id
-                    ? 'border-[#f0b429] bg-[#f0b429]/10 text-white'
-                    : 'border-[#1e2438] text-gray-400 hover:border-gray-600'
+                    ? 'border-gold bg-gold/10 text-fg'
+                    : 'border-border text-muted hover:border-muted'
                 }`}
               >
                 <span className="mr-2">{r.icon}</span>
@@ -172,7 +172,7 @@ export default function CloseTradeModal({ stock, onClose, onConfirm }) {
 
         <div>
           <label className="block text-muted text-sm mb-1">
-            ماذا تعلمت؟ <span className="text-gray-500 text-xs mr-1">(اختياري)</span>
+            ماذا تعلمت؟ <span className="text-muted text-xs mr-1">(اختياري)</span>
           </label>
           <textarea
             value={lessons}
@@ -185,20 +185,20 @@ export default function CloseTradeModal({ stock, onClose, onConfirm }) {
         </div>
 
         {closePrice && exitReason && (
-          <div className="bg-[#0e1016] rounded-lg p-3 text-right border border-[#1e2438]">
+          <div className="bg-s1 rounded-lg p-3 text-right border border-border">
             <div className="flex justify-between items-center flex-wrap gap-2">
               <div className="flex gap-1 flex-wrap">
                 {gradeReasons.map((r, i) => (
-                  <span key={i} className="text-xs text-gray-400">
+                  <span key={i} className="text-xs text-muted">
                     {r}
                   </span>
                 ))}
               </div>
               <div>
-                <span className="text-xs text-gray-500 ml-2">الدرجة التلقائية:</span>
+                <span className="text-xs text-muted ml-2">الدرجة التلقائية:</span>
                 <span
                   className={`text-2xl font-bold font-mono ${
-                    grade === 'A' ? 'text-[#06d6a0]' : grade === 'B' ? 'text-[#f0b429]' : grade === 'C' ? 'text-gray-400' : 'text-[#ef476f]'
+                    grade === 'A' ? 'text-teal' : grade === 'B' ? 'text-gold' : grade === 'C' ? 'text-muted' : 'text-red'
                   }`}
                 >
                   {grade}
@@ -212,7 +212,7 @@ export default function CloseTradeModal({ stock, onClose, onConfirm }) {
           type="button"
           onClick={handleClose}
           disabled={!closePrice || !exitReason}
-          className="w-full py-3 bg-[#f0b429] text-black font-bold rounded-lg disabled:opacity-50"
+          className="w-full py-3 bg-gold text-on-primary font-bold rounded-lg disabled:opacity-50"
         >
           إغلاق الصفقة نهائياً
         </button>

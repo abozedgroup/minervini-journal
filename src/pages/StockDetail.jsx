@@ -238,7 +238,7 @@ export default function StockDetail({ user }) {
   const rrClass = rr == null ? 'text-muted' : rr >= 3 ? 'text-teal' : rr >= 2 ? 'text-gold' : 'text-red';
   const rrMsg = rr == null ? 'أدخل القيم أعلاه' : rr >= 3 ? '✓ ممتاز' : rr >= 2 ? '✓ مقبول — الحد الأدنى لمينيرفيني' : '⚠️ ضعيف — مينيرفيني لا يدخل';
 
-  const circleColor = readiness >= 80 ? '#10b981' : readiness >= 50 ? '#f0b429' : '#ef4444';
+  const circleColor = readiness >= 80 ? '#24a148' : readiness >= 50 ? '#0f62fe' : '#da1e28';
   const radius = 26;
   const circumference = 2 * Math.PI * radius;
   const strokeDash = (readiness / 100) * circumference;
@@ -262,7 +262,7 @@ export default function StockDetail({ user }) {
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-muted text-xs">الجاهزية</span>
           <svg width="60" height="60" className="rotate-[-90deg]">
-            <circle cx="30" cy="30" r={radius} fill="none" stroke="#1e2438" strokeWidth="4" />
+            <circle cx="30" cy="30" r={radius} fill="none" stroke="#e0e0e0" strokeWidth="4" />
             <circle cx="30" cy="30" r={radius} fill="none" stroke={circleColor} strokeWidth="4" strokeDasharray={circumference} strokeDashoffset={circumference - strokeDash} strokeLinecap="round" />
           </svg>
           <span className="text-lg font-bold text-fg w-10 text-center">{readiness}%</span>
@@ -275,7 +275,7 @@ export default function StockDetail({ user }) {
           <button
             type="button"
             onClick={() => navigate('/watchlist', { state: { openSmartEntryId: stock.id, tab: 'watching' } })}
-            className="px-4 py-2 rounded-lg bg-gold text-black font-bold text-sm hover:bg-gold/90"
+            className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold text-sm hover:bg-gold-hover"
           >
             جاهز للدخول 🎯
           </button>
@@ -285,7 +285,7 @@ export default function StockDetail({ user }) {
             <button
               type="button"
               onClick={() => navigate('/watchlist', { state: { executeStockId: stock.id, tab: 'open' } })}
-              className="px-4 py-2 rounded-lg bg-teal text-black font-bold text-sm hover:bg-teal/90"
+              className="px-4 py-3 min-h-12 bg-teal text-on-primary text-sm hover:bg-teal/90"
             >
               دخلت الصفقة 📈
             </button>
@@ -302,7 +302,7 @@ export default function StockDetail({ user }) {
           <button
             type="button"
             onClick={() => navigate('/watchlist', { state: { closeTradeId: stock.id, tab: 'open' } })}
-            className="px-4 py-2 rounded-lg border border-red-500/50 text-red-400 text-sm hover:bg-red-500/10"
+            className="px-4 py-2 rounded-lg border border-red/50 text-red text-sm hover:bg-red/10"
           >
             إغلاق الصفقة ✋
           </button>
@@ -353,7 +353,7 @@ export default function StockDetail({ user }) {
             <h3 className="text-fg font-medium mb-2">الاستراتيجيات المرتبطة</h3>
             <div className="flex flex-wrap gap-2 mb-2">
               {linkedStrategies.map((s, idx) => (
-                <span key={s.id} className="inline-flex items-center gap-1 bg-gold/20 text-gold border border-gold/50 rounded-full px-2 py-0.5 text-sm">
+                <span key={s.id} className="inline-flex items-center gap-1 bg-gold/20 text-gold border border-gold/50 px-2 py-0.5 text-sm">
                   <button type="button" onClick={() => switchStrategyTab(idx)} className={activeStrategyIndex === idx ? 'font-bold' : ''}>{s.name}</button>
                   <button type="button" onClick={() => removeStrategy(s.id)} className="hover:bg-gold/30 rounded pr-0.5">×</button>
                 </span>
@@ -576,7 +576,7 @@ export default function StockDetail({ user }) {
               <section
                 key={phaseKey}
                 className={`bg-s1 border rounded-xl p-4 border-r-4 ${pct >= 1 && !noRulesInPhase ? `border-r-${borderColor} bg-${borderColor}/5` : 'border-border'}`}
-                style={pct >= 1 && !noRulesInPhase ? { borderRightColor: phaseKey === 'trend' ? '#10b981' : phaseKey === 'pattern' ? '#3b82f6' : '#f0b429' } : {}}
+                style={pct >= 1 && !noRulesInPhase ? { borderRightColor: phaseKey === 'trend' ? '#24a148' : phaseKey === 'pattern' ? '#0f62fe' : '#161616' } : {}}
               >
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-fg font-medium">{phase.label}</h3>
@@ -680,7 +680,7 @@ export default function StockDetail({ user }) {
             {linkedStrategies.length === 0 && (
               <p className="text-muted text-xs mt-2">ارتبط باستراتيجية لتظهر خطة الخروج تلقائياً. <a href="/strategies" className="text-gold hover:underline">اختر استراتيجية ↗</a></p>
             )}
-            <button type="button" onClick={handleExecute} className="w-full py-3 rounded-lg bg-gold text-black font-bold text-sm hover:bg-gold/90">
+            <button type="button" onClick={handleExecute} className="w-full py-3 rounded-lg bg-gold text-on-primary font-bold text-sm hover:bg-gold-hover">
               ⚡ تنفيذ
             </button>
           </section>
@@ -704,7 +704,7 @@ export default function StockDetail({ user }) {
 
       {/* Confirmation banner — fixed bottom */}
       {showReadyBanner && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-gold/95 text-black p-4 shadow-lg animate-slide-up flex flex-wrap items-center justify-center gap-4">
+        <div className="fixed bottom-0 left-0 right-0 z-50 bg-gold text-on-primary p-4 shadow-lg animate-slide-up flex flex-wrap items-center justify-center gap-4">
           <p className="font-medium text-center">
             🎯 الاتجاه والنموذج مكتملان! هل تريد نقل {stock.ticker} إلى قائمة جاهز للدخول؟
           </p>

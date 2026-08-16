@@ -3,7 +3,7 @@ import { defaultTrendConditions, nanoid } from '../../utils/technicalConditionsS
 import ConditionRow from './ConditionRow';
 import { InlineNumber, InlineSelect } from './InlineInput';
 
-const CARD_COLORS = { price: '#06d6a0', rsi: '#118ab2', volume: '#f0b429', rs: '#ff9500' };
+const CARD_COLORS = { price: '#24a148', rsi: '#0f62fe', volume: '#161616', rs: '#f1c21b' };
 const PRICE_OPERATORS = [
   { value: 'فوق', label: 'فوق' },
   { value: 'تحت', label: 'تحت' },
@@ -192,7 +192,7 @@ export default function TrendConditions({ data, onChange }) {
             <button
               type="button"
               onClick={() => updateCard(cardKey, { enabled: !card.enabled })}
-              className={`w-[22px] h-[22px] rounded flex items-center justify-center text-xs ${card.enabled ? 'bg-teal text-white' : 'bg-s3 text-muted'}`}
+              className={`w-[22px] h-[22px] rounded flex items-center justify-center text-xs ${card.enabled ? 'bg-teal text-fg' : 'bg-s3 text-muted'}`}
             >
               {card.enabled ? '✓' : '○'}
             </button>

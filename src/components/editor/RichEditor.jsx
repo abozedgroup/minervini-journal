@@ -95,7 +95,7 @@ export default function RichEditor({ content, onChange, placeholder = 'اكتب 
   }, [editor]);
 
   const btn = 'w-7 h-7 rounded flex items-center justify-center text-sm font-medium transition-colors hover:bg-s3 ';
-  const btnActive = 'bg-gold text-black hover:bg-gold';
+  const btnActive = 'bg-gold text-on-primary hover:bg-gold';
 
   if (!editor) return null;
 

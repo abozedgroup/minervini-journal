@@ -1,9 +1,7 @@
-export const calcRR = (entry, stop, target) => {
-  const risk = entry - stop;
-  const reward = target - entry;
-  if (risk <= 0) return 0;
-  return parseFloat((reward / risk).toFixed(2));
-};
+import { rMultiple, rewardRisk, sizePosition } from './r.js';
+
+export const calcRR = (entry, stop, target) =>
+  rewardRisk({ entry, stop, target });
 
 /** R:R from resistance percentage (no price target). rr = resistancePct / riskPct */
 export const calcRRFromResistance = (trigger, stop, resistancePct) => {
@@ -29,10 +27,14 @@ export const calcRiskPctFromTriggerStop = (trigger, stop) => {
 };
 
 export const calcShares = (portfolioSize, riskPct, entry, stop) => {
-  const riskAmount = portfolioSize * (riskPct / 100);
-  const riskPerShare = entry - stop;
-  if (riskPerShare <= 0) return 0;
-  return Math.floor(riskAmount / riskPerShare);
+  const pos = sizePosition({
+    pivot: entry,
+    stop,
+    portfolioSize,
+    riskPct,
+    maxPositionPct: 10000,
+  });
+  return pos?.shares ?? 0;
 };
 
 /** Risk amount in dollars: portfolioSize × (riskPct / 100) */
@@ -44,9 +46,8 @@ export const calcRiskAmount = (portfolioSize, riskPct) => {
 export const calcPositionValue = (shares, price) => shares * price;
 
 export const calcRMultiple = (entry, exit, stop) => {
-  const riskPerShare = entry - stop;
-  if (riskPerShare <= 0) return 0;
-  return parseFloat(((exit - entry) / riskPerShare).toFixed(2));
+  const r = rMultiple({ entry, stop, price: exit });
+  return parseFloat(Number(r).toFixed(2));
 };
 
 export const calcSlippage = (planned, actual) => {

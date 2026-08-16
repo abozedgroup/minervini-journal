@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import { loadData, saveData, saveUser, loadWatchlist } from '../utils/storage';
+import { evaluatePortfolio } from '../utils/r';
 import { calcRMultiple } from '../utils/calculations';
-import { calcPortfolioRisk, calcProgressiveExposure } from '../utils/stockCalcs';
-import { calcPortfolioHeat } from '../utils/rEngine';
-import { getConsecutiveLosses, getExposure, getSectorConcentration, getTradePositionValue, defaultSettings } from '../utils/portfolioUtils';
+import { defaultSettings, getSectorConcentration, getTradePositionValue } from '../utils/portfolioUtils';
 import Modal from '../components/ui/Modal';
 import { useToast } from '../components/ui/Toast';
 import EditTradeModal from '../components/trades/EditTradeModal';
 import DeleteTradeModal from '../components/trades/DeleteTradeModal';
 import EditHistoryPopover from '../components/trades/EditHistoryPopover';
+import EmptyState from '../components/ui/EmptyState';
 import { useLiveR } from '../hooks/useLiveR';
 import { usePortfolioSnapshot } from '../hooks/usePortfolioSnapshot';
 import { useLivePositions } from '../hooks/useLivePositions';
@@ -16,84 +16,6 @@ import { useLivePositions } from '../hooks/useLivePositions';
 const formatNum = (n) => (n == null || Number.isNaN(n) ? '—' : n);
 const formatPct = (n) => (n == null || Number.isNaN(n) ? '—' : `${n.toFixed(1)}%`);
 const formatR = (n) => (n == null || Number.isNaN(n) ? '—' : `${n}R`);
-
-function computeKPIs(trades, portfolioSize) {
-  const closed = trades.filter((t) => t.status === 'closed');
-  const open = trades.filter((t) => t.status === 'open');
-  const portfolio = portfolioSize || 1;
-
-  const avgR = closed.length > 0 ? closed.reduce((s, t) => s + (t.rMultiple ?? 0), 0) / closed.length : null;
-  const wins = closed.filter((t) => (t.rMultiple ?? 0) > 0).length;
-  const winRate = closed.length > 0 ? (wins / closed.length) * 100 : null;
-
-  let profitFactor = null;
-  if (closed.length > 0) {
-    let grossWins = 0;
-    let grossLosses = 0;
-    closed.forEach((t) => {
-      const shares = t.shares ?? t.sharesActual ?? 0;
-      const pnl = (t.closePrice - t.entryPrice) * shares;
-      if (pnl > 0) grossWins += pnl;
-      else grossLosses += Math.abs(pnl);
-    });
-    profitFactor = grossLosses > 0 ? grossWins / grossLosses : (grossWins > 0 ? 999 : null);
-  }
-
-  const openValue = open.reduce((s, t) => s + (t.entryPrice || 0) * (t.shares ?? t.sharesActual ?? 0), 0);
-  const exposure = portfolio > 0 ? (openValue / portfolio) * 100 : null;
-
-  let maxDrawdown = null;
-  if (closed.length > 0) {
-    const sorted = [...closed].sort((a, b) => new Date(a.closeDate || 0) - new Date(b.closeDate || 0));
-    let peak = 0;
-    let maxDD = 0;
-    let cum = 0;
-    sorted.forEach((t) => {
-      const shares = t.shares ?? t.sharesActual ?? 0;
-      const pnl = (t.closePrice - t.entryPrice) * shares;
-      cum += pnl;
-      if (cum > peak) peak = cum;
-      const dd = peak - cum;
-      if (dd > maxDD) maxDD = dd;
-    });
-    maxDrawdown = peak > 0 ? (maxDD / peak) * 100 : 0;
-  }
-  return { avgR, winRate, profitFactor, exposure, maxDrawdown };
-}
-
-function getRDistribution(trades) {
-  const closed = trades.filter((t) => t.status === 'closed');
-  const ranges = [
-    { range: '≥2R', min: 2, max: Infinity },
-    { range: '1R–2R', min: 1, max: 2 },
-    { range: '0–1R', min: 0, max: 1 },
-    { range: '-1R–0', min: -1, max: 0 },
-    { range: '<-1R', min: -Infinity, max: -1 },
-  ];
-  return ranges.map((r) => {
-    const count = closed.filter((t) => t.rMultiple != null && t.rMultiple >= r.min && t.rMultiple < r.max).length;
-    const pct = closed.length > 0 ? (count / closed.length) * 100 : 0;
-    return { ...r, count, pct };
-  });
-}
-
-function getMonthlyNetR(trades) {
-  const closed = trades.filter((t) => t.status === 'closed' && t.closeDate);
-  const byMonth = {};
-  closed.forEach((t) => {
-    const ym = t.closeDate.slice(0, 7);
-    if (!byMonth[ym]) byMonth[ym] = 0;
-    byMonth[ym] += t.rMultiple ?? 0;
-  });
-  const now = new Date();
-  const last6 = [];
-  for (let i = 0; i < 6; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    last6.push({ month: ym, netR: byMonth[ym] ?? 0 });
-  }
-  return last6.reverse();
-}
 
 const MONTH_NAMES = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function formatMonthShort(ym) {
@@ -154,24 +76,28 @@ export default function Dashboard({ user, setUser }) {
   const { snapshot: portfolioSnapshot, loading: snapshotLoading, refresh: refreshSnapshot, lastUpdated: snapshotLastUpdated } = usePortfolioSnapshot(settings);
   const { positions: livePositions, loading: livePositionsLoading, lastUpdated: livePositionsUpdated, error: livePositionsError, refresh: refreshLivePositions } = useLivePositions(openStocks, settings);
 
-  const kpis = computeKPIs(trades, portfolioSize);
-  const rDist = getRDistribution(trades);
-  const monthlyBars = getMonthlyNetR(trades);
+  const snapshot = evaluatePortfolio({
+    open: openStocks,
+    closed: closedStocks,
+    portfolioSize,
+  });
+  const kpis = snapshot.kpis;
+  const rDist = snapshot.rDistribution;
+  const monthlyBars = snapshot.monthlyNetR;
+  const consecutiveLosses = snapshot.consecutiveLosses;
+  const exposure = snapshot.exposure;
+  const portfolioRisk = snapshot.portfolioRisk;
+  const heat = snapshot.heat;
+  const progressiveExposure = snapshot.progressiveExposure;
   const recentTrades = [...trades].sort((a, b) => new Date(b.entryDate || b.closeDate || 0) - new Date(a.entryDate || a.closeDate || 0)).slice(0, 5);
-
-  const consecutiveLosses = getConsecutiveLosses(trades);
-  const exposure = portfolioSize > 0 ? getExposure(openTrades, portfolioSize) : 0;
   const cash = portfolioSize > 0 ? Math.max(0, portfolioSize - openTrades.reduce((s, t) => s + getTradePositionValue(t), 0)) : 0;
   const cashPct = portfolioSize > 0 ? (cash / portfolioSize) * 100 : 0;
   const sectorConcentration = getSectorConcentration(openTrades, portfolioSize);
-  const portfolioRisk = calcPortfolioRisk(openStocks, portfolioSize);
   const totalRiskPct = portfolioRisk?.totalRiskPct ?? 0;
   const riskBarColor = totalRiskPct <= 3 ? 'var(--teal)' : totalRiskPct <= 6 ? 'var(--gold)' : 'var(--red)';
-  const heat = calcPortfolioHeat(openStocks, portfolioSize || 1);
   const heatBarPct = Math.min(100, (heat.heatPct / 0.08) * 100);
-  const heatBarColorClass = heat.heatPct <= 0.03 ? 'bg-teal-500' : heat.heatPct <= 0.06 ? 'bg-amber-500' : 'bg-red-500';
+  const heatBarColorClass = heat.heatPct <= 0.03 ? 'bg-teal' : heat.heatPct <= 0.06 ? 'bg-warning' : 'bg-red';
   const riskBarLabel = totalRiskPct <= 3 ? 'مخاطرة منخفضة ✓' : totalRiskPct <= 6 ? 'مخاطرة معتدلة' : '⚠️ مخاطرة مرتفعة';
-  const progressiveExposure = calcProgressiveExposure(closedStocks);
   const largestPosition = openTrades.length > 0 ? openTrades.reduce((best, t) => {
     const val = getTradePositionValue(t);
     const pct = portfolioSize > 0 ? (val / portfolioSize) * 100 : 0;
@@ -272,40 +198,24 @@ export default function Dashboard({ user, setUser }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur border-b border-border px-6 py-4 flex items-center justify-between flex-wrap gap-2">
-        <h1 className="font-display text-xl text-fg">لوحة التحكم</h1>
+      <header className="sticky top-0 z-[20] bg-canvas border-b border-border h-12 px-6 flex items-center justify-between flex-wrap gap-2">
+        <h1 className="text-sm text-fg">لوحة التحكم</h1>
         <div className="flex items-center gap-2">
-          <span className="px-3 py-1.5 rounded-lg bg-s2 border border-border text-sm font-mono text-teal">NASDAQ +1.2%</span>
-          <span className="px-3 py-1.5 rounded-lg bg-s2 border border-border text-sm font-mono text-teal">S&P +0.8%</span>
-          <button type="button" onClick={() => setImportModalOpen(true)} className="px-3 py-2 rounded-lg border border-border text-fg hover:bg-s2 text-sm">
+          <span className="px-3 py-1.5 bg-s2 border border-border text-sm font-mono text-teal">NASDAQ +1.24%</span>
+          <span className="px-3 py-1.5 bg-s2 border border-border text-sm font-mono text-teal">S&P +0.83%</span>
+          <button type="button" onClick={() => setImportModalOpen(true)} className="px-4 py-2 min-h-12 border border-gold text-gold text-sm hover:bg-s2 transition-colors duration-200">
             استيراد صفقة
           </button>
-          <button type="button" onClick={() => setAddModalOpen(true)} className="px-4 py-2 rounded-lg bg-gold text-black font-bold text-sm hover:bg-gold/90">
-            + صفقة جديدة
+          <button type="button" onClick={() => setAddModalOpen(true)} className="px-4 py-2 min-h-12 bg-gold text-on-primary text-sm hover:bg-gold-hover active:bg-gold-pressed transition-colors duration-200">
+            صفقة جديدة
           </button>
         </div>
       </header>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '4px 20px',
-          background: 'var(--s1)',
-          borderBottom: '1px solid var(--border)',
-          fontSize: '0.65rem',
-          color: 'var(--muted)',
-        }}
-      >
+      <div className="flex items-center gap-2 px-6 py-2 bg-s2 border-b border-border text-xs text-muted">
         <span
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: '50%',
-            background: liveLoading ? 'var(--gold)' : 'var(--teal)',
-            display: 'inline-block',
-          }}
+          className={`inline-block w-1.5 h-1.5 ${liveLoading ? 'bg-gold' : 'bg-teal'}`}
+          aria-hidden
         />
         <span>
           {liveLoading ? 'جاري تحديث الأسعار...' : lastUpdate ? `آخر تحديث: ${lastUpdate.toLocaleTimeString('ar')}` : 'لم يتم التحديث بعد'}
@@ -314,18 +224,9 @@ export default function Dashboard({ user, setUser }) {
           type="button"
           onClick={refreshLiveR}
           disabled={liveLoading}
-          style={{
-            marginRight: 'auto',
-            background: 'var(--s3)',
-            border: '1px solid var(--border2)',
-            borderRadius: 5,
-            padding: '2px 10px',
-            color: 'var(--muted2)',
-            cursor: liveLoading ? 'not-allowed' : 'pointer',
-            fontSize: '0.65rem',
-          }}
+          className="mr-auto px-3 min-h-8 text-xs bg-s3 border border-border text-muted hover:text-fg disabled:opacity-50"
         >
-          🔄 تحديث
+          تحديث
         </button>
       </div>
 
@@ -336,24 +237,24 @@ export default function Dashboard({ user, setUser }) {
             <div className="flex items-center gap-2">
               {livePositionsUpdated && !livePositionsLoading && (
                 <span className="text-muted text-xs flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-teal-400" />
+                  <span className="w-2 h-2 rounded-full bg-teal" />
                   محدّث: {livePositionsUpdated.toLocaleTimeString('ar')}
                 </span>
               )}
-              <button type="button" onClick={refreshLivePositions} disabled={livePositionsLoading} className="text-xs text-[#f0b429] hover:underline disabled:opacity-50">🔄 تحديث</button>
+              <button type="button" onClick={refreshLivePositions} disabled={livePositionsLoading} className="text-xs text-gold hover:underline disabled:opacity-50">🔄 تحديث</button>
             </div>
           </div>
           {livePositionsError === 'backend_offline' && (
-            <div className="flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-right mb-3">
-              <span className="text-red-400 text-sm">
+            <div className="flex items-center gap-2 px-4 py-2 bg-red/10 border border-red/20 rounded-lg text-right mb-3">
+              <span className="text-red text-sm">
                 ⚠️ الخادم غير متصل — شغّل:{' '}
-                <code className="mx-1 text-xs bg-[#0e1016] px-2 py-0.5 rounded font-mono">uvicorn main:app --reload --port 8000</code>
+                <code className="mx-1 text-xs bg-s1 px-2 py-0.5 rounded font-mono">uvicorn main:app --reload --port 8000</code>
               </span>
             </div>
           )}
           {livePositionsLoading && !livePositionsError && (
-            <div className="flex items-center gap-2 text-gray-400 text-sm mb-3">
-              <div className="w-3 h-3 rounded-full bg-[#f0b429] animate-pulse" />
+            <div className="flex items-center gap-2 text-muted text-sm mb-3">
+              <div className="w-3 h-3 rounded-full bg-gold animate-pulse" />
               جاري جلب الأسعار...
             </div>
           )}
@@ -391,8 +292,8 @@ export default function Dashboard({ user, setUser }) {
                 <div className="bg-s2 rounded-lg p-3">
                   <div className="text-muted text-xs mb-0.5">حرارة المحفظة</div>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-2 bg-s3 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full ${heat.heatPct <= 0.03 ? 'bg-teal-500' : heat.heatPct <= 0.06 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, (heat.heatPct / 0.08) * 100)}%` }} />
+                    <div className="flex-1 h-2 bg-s3 overflow-hidden">
+                      <div className={`h-full ${heat.heatPct <= 0.03 ? 'bg-teal' : heat.heatPct <= 0.06 ? 'bg-warning' : 'bg-red'}`} style={{ width: `${Math.min(100, (heat.heatPct / 0.08) * 100)}%` }} />
                     </div>
                     <span className="font-mono text-fg text-sm">{(heat.heatPct * 100).toFixed(1)}%</span>
                   </div>
@@ -414,7 +315,7 @@ export default function Dashboard({ user, setUser }) {
                   <tbody>
                     {livePositions.filter((p) => p.live).map((t) => {
                       const r = t.live?.currentR ?? 0;
-                      const rowBg = r > 2 ? 'bg-teal-500/5' : r < 0 ? 'bg-red-500/5' : '';
+                      const rowBg = r > 2 ? 'bg-teal/5' : r < 0 ? 'bg-red/5' : '';
                       const hint = t.live?.hints?.[0];
                       return (
                         <tr key={t.id} className={`border-b border-border/50 hover:bg-s2/50 text-right ${rowBg}`}>
@@ -501,8 +402,8 @@ export default function Dashboard({ user, setUser }) {
           </div>
           <div className="mt-3 p-3 rounded-lg bg-s2 border border-border">
             <p className="text-muted text-xs mb-1.5">🌡️ حرارة المحفظة</p>
-            <div className="h-2 bg-s3 rounded-full overflow-hidden mb-1">
-              <div className={`h-full rounded-full transition-all ${heatBarColorClass} ${heat.heatPct > 0.08 ? 'animate-pulse' : ''}`} style={{ width: `${heatBarPct}%` }} />
+            <div className="h-2 bg-s3 overflow-hidden mb-1">
+              <div className={`h-full transition-all ${heatBarColorClass} ${heat.heatPct > 0.08 ? 'animate-pulse' : ''}`} style={{ width: `${heatBarPct}%` }} />
             </div>
             <p className="text-xs font-mono text-fg">{(heat.heatPct * 100).toFixed(1)}% · {heat.openCount} مراكز · {heat.heatLabel}</p>
           </div>
@@ -552,7 +453,7 @@ export default function Dashboard({ user, setUser }) {
 
       {consecutiveLosses >= 2 && (
         <div
-          className={`flex items-center justify-between px-6 py-2 text-sm ${consecutiveLosses >= 3 ? 'bg-red/20 text-red border-b border-red/30' : 'bg-amber-500/20 text-amber-600 border-b border-amber-500/30'}`}
+          className={`flex items-center justify-between px-6 py-2 text-sm ${consecutiveLosses >= 3 ? 'bg-red/20 text-red border-b border-red/30' : 'bg-warning/20 text-fg border-b border-warning/30'}`}
           style={{ direction: 'rtl' }}
         >
           <span>
@@ -573,43 +474,59 @@ export default function Dashboard({ user, setUser }) {
       )}
 
       <div className="p-6 space-y-6">
+        {trades.length === 0 && (
+          <EmptyState
+            title="ابدأ الدفتر"
+            body="أضف صفقة مفتوحة أو استورد صفقة مغلقة. اللوحة تحسب R والتعرض من سجل التنفيذ، وليس من أرقام تجريبية."
+            action={
+              <div className="flex flex-wrap gap-3">
+                <button type="button" onClick={() => setAddModalOpen(true)} className="carbon-btn">
+                  صفقة جديدة
+                </button>
+                <button type="button" onClick={() => setImportModalOpen(true)} className="px-4 py-3 min-h-12 text-sm text-gold border border-gold hover:bg-s2">
+                  استيراد صفقة
+                </button>
+              </div>
+            }
+          />
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
           <div className="bg-s1 border border-border rounded-xl p-4">
             <div className="text-muted text-sm mb-1">متوسط R-Multiple</div>
-            <div className="font-display text-xl text-gold font-mono">{formatR(kpis.avgR)}</div>
+            <div className="font-display text-xl text-fg font-mono">{formatR(kpis.avgR)}</div>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-4">
             <div className="text-muted text-sm mb-1">نسبة الفوز</div>
-            <div className="font-display text-xl text-gold font-mono">{formatPct(kpis.winRate)}</div>
+            <div className="font-display text-xl text-fg font-mono">{formatPct(kpis.winRate)}</div>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-4">
             <div className="text-muted text-sm mb-1">معامل الربح</div>
-            <div className="font-display text-xl text-gold font-mono">{formatNum(kpis.profitFactor != null ? kpis.profitFactor.toFixed(2) : null)}</div>
+            <div className="font-display text-xl text-fg font-mono">{formatNum(kpis.profitFactor != null ? kpis.profitFactor.toFixed(2) : null)}</div>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-4">
             <div className="text-muted text-sm mb-1">نسبة التعرض %</div>
-            <div className="font-display text-xl text-gold font-mono">{formatPct(kpis.exposure)}</div>
+            <div className="font-display text-xl text-fg font-mono">{formatPct(kpis.exposure)}</div>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-4">
             <div className="text-muted text-sm mb-1">أقصى انخفاض</div>
-            <div className="font-display text-xl text-gold font-mono">{kpis.maxDrawdown != null ? `-${kpis.maxDrawdown.toFixed(1)}%` : '—'}</div>
+            <div className="font-display text-xl text-fg font-mono">{kpis.maxDrawdown != null ? `-${kpis.maxDrawdown.toFixed(1)}%` : '—'}</div>
           </div>
             </div>
           </div>
 
           <div className="bg-s1 border border-border rounded-xl p-4">
-            <h3 className="text-gold font-medium mb-3">صحة المحفظة <span className="text-teal text-sm">مينيرفيني ✓</span></h3>
+          <h3 className="text-fg font-medium mb-3">صحة المحفظة <span className="text-teal text-sm">مينيرفيني</span></h3>
             <div className="grid grid-cols-2 gap-2 text-sm mb-3">
               <div><span className="text-muted">التعرض</span></div>
               <div className="flex items-center gap-1">
-                <div className="flex-1 h-2 bg-s2 rounded-full overflow-hidden">
+                <div className="flex-1 h-2 bg-s2 overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all"
+                    className="h-full transition-all"
                     style={{
                       width: `${Math.min(100, exposure)}%`,
-                      background: exposure > 100 ? 'var(--red)' : exposure > 70 ? '#f97316' : exposure > 30 ? 'var(--gold)' : 'var(--teal)',
+                      background: exposure > 100 ? 'var(--red)' : exposure > 70 ? 'var(--warning)' : exposure > 30 ? 'var(--gold)' : 'var(--teal)',
                     }}
                   />
                 </div>
@@ -630,8 +547,8 @@ export default function Dashboard({ user, setUser }) {
               <div className="rounded-lg p-3 bg-s2 border border-border mb-3">
                 <h4 className="text-muted text-xs font-medium mb-2">المخاطرة الكلية</h4>
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="flex-1 h-2 bg-s3 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, totalRiskPct)}%`, background: riskBarColor }} />
+                  <div className="flex-1 h-2 bg-s3 overflow-hidden">
+                    <div className="h-full transition-all" style={{ width: `${Math.min(100, totalRiskPct)}%`, background: riskBarColor }} />
                   </div>
                   <span className="font-mono text-sm w-12">{totalRiskPct.toFixed(1)}%</span>
                 </div>
@@ -641,8 +558,8 @@ export default function Dashboard({ user, setUser }) {
                     <div key={tick} className="flex items-center justify-between gap-2">
                       <span className="font-mono text-gold">{tick}</span>
                       <span className="font-mono">{(rPct ?? 0).toFixed(1)}%</span>
-                      <div className="flex-1 h-1.5 bg-s3 rounded-full overflow-hidden max-w-[80px]">
-                        <div className="h-full rounded-full bg-current" style={{ width: `${Math.min(100, ((rPct ?? 0) / 6) * 100)}%` }} />
+                      <div className="flex-1 h-1.5 bg-s3 overflow-hidden max-w-[80px]">
+                        <div className="h-full bg-current" style={{ width: `${Math.min(100, ((rPct ?? 0) / 6) * 100)}%` }} />
                       </div>
                       {isProtected && <span className="text-gold text-[0.65rem]">🔒 محمية</span>}
                     </div>
@@ -661,7 +578,7 @@ export default function Dashboard({ user, setUser }) {
               </div>
             )}
             {recommendations.length > 0 ? (
-              <div className="rounded-lg p-2 bg-gold/10 border border-gold/30 text-sm text-amber-200">
+              <div className="rounded-lg p-2 bg-gold/10 border border-gold/30 text-sm text-fg">
                 💡 توصية: {recommendations[0]}
               </div>
             ) : (
@@ -681,8 +598,8 @@ export default function Dashboard({ user, setUser }) {
             <span className="text-muted">التعرض الحالي:</span>
             <span className="font-mono font-medium">{exposure.toFixed(0)}%</span>
           </div>
-          <div className="mt-2 h-3 bg-s3 rounded-full overflow-hidden flex">
-            <div className="h-full transition-all" style={{ width: `${Math.min(100, exposure)}%`, background: exposure > 100 ? 'var(--red)' : exposure > 70 ? '#f97316' : exposure > 30 ? 'var(--gold)' : 'var(--teal)' }} />
+          <div className="mt-2 h-3 bg-s3 overflow-hidden flex">
+            <div className="h-full transition-all" style={{ width: `${Math.min(100, exposure)}%`, background: exposure > 100 ? 'var(--red)' : exposure > 70 ? 'var(--warning)' : exposure > 30 ? 'var(--gold)' : 'var(--teal)' }} />
           </div>
           <p className="text-muted text-xs mt-1">{exposure <= 30 ? 'آمن' : exposure <= 70 ? 'معتدل' : exposure <= 100 ? 'مرتفع' : 'خطر — رافعة مالية؟'}</p>
           {sectorConcentration.length > 0 && (
@@ -703,7 +620,15 @@ export default function Dashboard({ user, setUser }) {
             </div>
             <div className="overflow-x-auto">
               {recentTrades.length === 0 ? (
-                <div className="p-6 text-muted text-center">لا توجد صفقات. أضف أو استورد صفقة من الأعلى.</div>
+                <EmptyState
+                  title="لا صفقات بعد"
+                  body="آخر خمس صفقات ستظهر هنا بعد أول إدخال أو استيراد."
+                  action={
+                    <button type="button" onClick={() => setAddModalOpen(true)} className="carbon-btn">
+                      صفقة جديدة
+                    </button>
+                  }
+                />
               ) : (
                 <table className="w-full text-sm">
                   <thead>
@@ -776,8 +701,8 @@ export default function Dashboard({ user, setUser }) {
               {rDist.map((row) => (
                 <div key={row.range} className="flex items-center gap-4">
                   <div className="w-20 font-mono text-sm text-muted shrink-0">{row.range}</div>
-                  <div className="flex-1 h-6 bg-s2 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full bg-gold/80 transition-all" style={{ width: `${row.pct}%` }} />
+                  <div className="flex-1 h-6 bg-s2 overflow-hidden">
+                    <div className="h-full bg-gold/80 transition-all" style={{ width: `${row.pct}%` }} />
                   </div>
                   <div className="w-8 font-mono text-sm text-gold text-left">{row.count}</div>
                 </div>
@@ -790,7 +715,7 @@ export default function Dashboard({ user, setUser }) {
           <div className="bg-s1 border border-border rounded-xl p-4">
             <h3 className="text-gold font-medium mb-3">أداء شهري (صافي R)</h3>
             {monthlyBars.length === 0 ? (
-              <p className="text-muted text-sm">لا توجد صفقات مغلقة</p>
+              <EmptyState title="لا أداء شهري" body="صافي R الشهري يُبنى من الصفقات المغلقة." />
             ) : (
               <div className="flex items-end gap-2 h-24">
                 {monthlyBars.map((m) => (
@@ -811,7 +736,7 @@ export default function Dashboard({ user, setUser }) {
               <h3 className="font-display text-gold text-lg">صفقات مفتوحة</h3>
             </div>
             {openTrades.length === 0 ? (
-              <div className="p-6 text-muted text-center">لا توجد صفقات مفتوحة</div>
+              <EmptyState title="لا مراكز مفتوحة" body="عندما تدخل صفقة، يظهر هنا السعر الحالي وR اللحظي." />
             ) : (
               <div className="p-4 space-y-2">
                 {openTrades.map((t) => {
@@ -895,7 +820,7 @@ export default function Dashboard({ user, setUser }) {
           </div>
           <div className="flex gap-2 justify-end">
             <button type="button" onClick={() => setAddModalOpen(false)} className="px-4 py-2 rounded-lg border border-border text-fg hover:bg-s2">إلغاء</button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-black font-bold">إضافة الصفقة</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold">إضافة الصفقة</button>
           </div>
         </form>
       </Modal>
@@ -944,7 +869,7 @@ export default function Dashboard({ user, setUser }) {
           </div>
           <div className="flex gap-2 justify-end">
             <button type="button" onClick={() => setImportModalOpen(false)} className="px-4 py-2 rounded-lg border border-border text-fg hover:bg-s2">إلغاء</button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-black font-bold">استيراد</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold">استيراد</button>
           </div>
         </form>
       </Modal>
@@ -988,7 +913,7 @@ export default function Dashboard({ user, setUser }) {
           ))}
         </ul>
         <div className="mt-4 flex justify-end">
-          <button type="button" onClick={() => setLossReviewOpen(false)} className="px-4 py-2 rounded-lg bg-gold text-black font-bold text-sm">تمت المراجعة</button>
+          <button type="button" onClick={() => setLossReviewOpen(false)} className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold text-sm">تمت المراجعة</button>
         </div>
       </Modal>
 
@@ -1095,7 +1020,7 @@ function SettingsForm({ user, settings, onSaveUser, onSaveSettings }) {
         <input type="number" step="5" min="20" max="100" value={maxExposurePct} onChange={(e) => setMaxExposurePct(e.target.value)} className="w-full bg-s2 border border-border rounded-lg px-3 py-2 font-mono" dir="ltr" />
       </div>
       <div className="flex gap-2 justify-end">
-        <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-black font-bold">حفظ</button>
+        <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold">حفظ</button>
       </div>
     </form>
   );

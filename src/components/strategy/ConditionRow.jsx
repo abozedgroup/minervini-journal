@@ -34,7 +34,7 @@ function ConditionRowUnmemo({ row, onChange, onDelete, deletable, borderColor, c
         onClick={handleToggle}
         className="shrink-0 w-[22px] h-[22px] rounded flex items-center justify-center text-xs font-medium transition-colors"
         style={{
-          background: row.enabled ? '#10b981' : 'var(--s3)',
+          background: row.enabled ? '#24a148' : 'var(--s3)',
           color: row.enabled ? '#fff' : 'var(--muted)',
           border: 'none',
         }}

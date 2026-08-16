@@ -4,20 +4,68 @@ import { getCurrentUser, loadUser, loadData, saveData, saveUser, loadWatchlist }
 import { defaultSettings } from '../../utils/portfolioUtils';
 import { calcPortfolioHeat } from '../../utils/rEngine';
 
+function NavGlyph({ name }) {
+  const common = {
+    width: 16,
+    height: 16,
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.5,
+    'aria-hidden': true,
+  };
+  if (name === 'dashboard') {
+    return (
+      <svg {...common}>
+        <rect x="1.5" y="1.5" width="5.5" height="5.5" />
+        <rect x="9" y="1.5" width="5.5" height="5.5" />
+        <rect x="1.5" y="9" width="5.5" height="5.5" />
+        <rect x="9" y="9" width="5.5" height="5.5" />
+      </svg>
+    );
+  }
+  if (name === 'watchlist') {
+    return (
+      <svg {...common}>
+        <path d="M2 3.5h12M2 8h12M2 12.5h8" />
+      </svg>
+    );
+  }
+  if (name === 'strategies') {
+    return (
+      <svg {...common}>
+        <path d="M8 1.5 14.5 8 8 14.5 1.5 8 8 1.5Z" />
+      </svg>
+    );
+  }
+  if (name === 'stats') {
+    return (
+      <svg {...common}>
+        <path d="M3 13V8M8 13V3M13 13V6" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M8 2.5 9.6 6.2 13.5 6.6 10.6 9.3 11.4 13.2 8 11.2 4.6 13.2 5.4 9.3 2.5 6.6 6.4 6.2 8 2.5Z" />
+    </svg>
+  );
+}
+
 const navSections = [
   {
     label: 'رئيسي',
     items: [
-      { to: '/dashboard', label: 'لوحة التحكم', icon: '📊' },
-      { to: '/watchlist', label: 'قائمة المراقبة', icon: '📋' },
+      { to: '/dashboard', label: 'لوحة التحكم', icon: 'dashboard' },
+      { to: '/watchlist', label: 'قائمة المراقبة', icon: 'watchlist' },
     ],
   },
   {
     label: 'الأدوات',
     items: [
-      { to: '/strategies', label: 'الاستراتيجيات', icon: '⬡' },
-      { to: '/stats', label: 'الإحصائيات', icon: '◎' },
-      { to: '/sepa', label: 'SEPA', icon: '✦' },
+      { to: '/strategies', label: 'الاستراتيجيات', icon: 'strategies' },
+      { to: '/stats', label: 'الإحصائيات', icon: 'stats' },
+      { to: '/sepa', label: 'SEPA', icon: 'sepa' },
     ],
   },
 ];
@@ -40,7 +88,7 @@ export default function Sidebar({ user, setUser, logout }) {
   );
   const heatBarPct = Math.min(100, (heat.heatPct / 0.08) * 100);
   const heatBarColor =
-    heat.heatPct <= 0.03 ? 'bg-teal-500' : heat.heatPct <= 0.06 ? 'bg-amber-500' : 'bg-red-500';
+    heat.heatPct <= 0.03 ? 'bg-teal' : heat.heatPct <= 0.06 ? 'bg-warning' : 'bg-red';
 
   const formatCurrency = (n) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(n);
@@ -69,19 +117,19 @@ export default function Sidebar({ user, setUser, logout }) {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex fixed right-0 top-0 h-screen w-[220px] bg-s1 border-l border-border flex-col z-10">
-        <div className="p-5 border-b border-border">
-          <div className="font-display text-gold text-xl">
+      <aside className="hidden md:flex fixed right-0 top-0 h-screen w-[220px] bg-s2 border-l border-border flex-col z-[30]">
+        <div className="h-12 px-5 border-b border-border flex flex-col justify-center">
+          <div className="text-sm text-fg">
             {displayUser ? displayUser.username : 'Minervini Journal'}
           </div>
-          <div className="text-muted font-mono text-xs tracking-widest mt-1">
-            TRADING JOURNAL
+          <div className="text-muted-subtle text-xs mt-0.5">
+            دفتر التداول
           </div>
         </div>
         <nav className="flex-1 py-4 overflow-y-auto">
           {navSections.map((section) => (
             <div key={section.label} className="mb-6">
-              <div className="px-5 text-muted font-mono text-xs tracking-wider mb-2">
+              <div className="px-5 text-muted text-xs mb-2">
                 {section.label}
               </div>
               {section.items.map((item) => (
@@ -89,13 +137,13 @@ export default function Sidebar({ user, setUser, logout }) {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-5 py-2.5 text-sm transition-colors border-r-2 border-transparent ${
-                      isActive ? 'text-gold border-gold bg-gold/10' : 'text-fg/80 hover:text-gold hover:bg-s2'
+                    `flex items-center gap-3 px-5 min-h-12 text-sm transition-colors border-r-2 border-transparent ${
+                      isActive ? 'text-fg font-semibold border-gold bg-canvas' : 'text-muted hover:text-fg hover:bg-s3'
                     }`
                   }
                   end={item.to === '/dashboard'}
                 >
-                  <span className="text-base">{item.icon}</span>
+                  <NavGlyph name={item.icon} />
                   {item.label}
                 </NavLink>
               ))}
@@ -103,12 +151,12 @@ export default function Sidebar({ user, setUser, logout }) {
           ))}
         </nav>
         <div className="p-4 border-t border-border space-y-3">
-          <div className="bg-s2 rounded-lg px-4 py-3">
+          <div className="bg-canvas border border-border rounded-none px-4 py-3">
             <div className="text-muted text-xs mb-0.5 flex items-center justify-between">
               <span>المحفظة</span>
               {!editingPortfolio && (
-                <button type="button" onClick={() => { setEditingPortfolio(true); setPortfolioInput(String(portfolioSize || '')); }} className="text-muted hover:text-gold p-0.5" title="تعديل" aria-label="تعديل">
-                  ✏️
+                <button type="button" onClick={() => { setEditingPortfolio(true); setPortfolioInput(String(portfolioSize || '')); }} className="text-muted hover:text-fg text-xs min-h-8 px-1" title="تعديل" aria-label="تعديل حجم المحفظة">
+                  تعديل
                 </button>
               )}
             </div>
@@ -120,22 +168,22 @@ export default function Sidebar({ user, setUser, logout }) {
                 onChange={(e) => setPortfolioInput(e.target.value)}
                 onBlur={handlePortfolioBlur}
                 onKeyDown={(e) => { if (e.key === 'Enter') savePortfolioSize(portfolioInput); }}
-                className="w-full bg-s3 border border-border rounded px-2 py-1 font-mono text-gold text-sm"
+                className="carbon-input w-full font-mono text-sm"
                 dir="ltr"
                 autoFocus
               />
             ) : (
-              <div className="font-mono text-gold font-medium">
+              <div className="font-mono text-fg font-medium">
                 {portfolioSize > 0 ? formatCurrency(portfolioSize) : '—'}
               </div>
             )}
           </div>
           {portfolioSize > 0 && (
-            <div className="bg-s2 rounded-lg px-4 py-3 border border-border mt-2">
-              <p className="text-muted text-xs mb-1.5">🌡️ حرارة المحفظة</p>
-              <div className="h-2 bg-s3 rounded-full overflow-hidden mb-1">
+            <div className="bg-canvas border border-border rounded-none px-4 py-3 mt-2">
+              <p className="text-muted text-xs mb-1.5">حرارة المحفظة</p>
+              <div className="h-2 bg-s3 overflow-hidden mb-1">
                 <div
-                  className={`h-full rounded-full transition-all ${heatBarColor} ${heat.heatPct > 0.08 ? 'animate-pulse' : ''}`}
+                  className={`h-full transition-all ${heatBarColor} ${heat.heatPct > 0.08 ? 'animate-pulse' : ''}`}
                   style={{ width: `${heatBarPct}%` }}
                 />
               </div>
@@ -143,29 +191,31 @@ export default function Sidebar({ user, setUser, logout }) {
               <p className="text-xs text-muted">{heat.openCount} مراكز مفتوحة · {heat.heatLabel}</p>
             </div>
           )}
-          <button type="button" onClick={handleLogout} className="w-full py-2 text-sm text-muted hover:text-red transition-colors rounded-lg border border-border hover:border-red/50">
+          <button type="button" onClick={handleLogout} className="w-full min-h-12 py-2 text-sm text-muted hover:text-red transition-colors rounded-none border border-border hover:border-red">
             تسجيل الخروج
           </button>
         </div>
       </aside>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-s1 border-t border-border z-10 flex justify-around py-2 safe-area-pb">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-canvas border-t border-border z-[30] flex justify-around py-2 safe-area-pb">
         {navSections.flatMap((s) => s.items).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 px-3 py-2 rounded-lg text-xs transition-colors ${isActive ? 'text-gold bg-gold/10' : 'text-muted'}`
+              `flex flex-col items-center gap-0.5 px-3 min-h-12 py-2 rounded-none text-xs transition-colors ${isActive ? 'text-fg font-semibold border-t-2 border-gold' : 'text-muted'}`
             }
             end={item.to === '/dashboard'}
           >
-            <span className="text-lg">{item.icon}</span>
+            <NavGlyph name={item.icon} />
             <span className="truncate max-w-[4rem]">{item.label}</span>
           </NavLink>
         ))}
-        <button type="button" onClick={handleLogout} className="flex flex-col items-center gap-0.5 px-3 py-2 rounded-lg text-xs text-muted hover:text-red" title="تسجيل الخروج">
-          <span className="text-lg">⎋</span>
+        <button type="button" onClick={handleLogout} className="flex flex-col items-center gap-0.5 px-3 min-h-12 py-2 rounded-none text-xs text-muted hover:text-red" title="تسجيل الخروج">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+            <path d="M6 3H3.5v10H6M9 11.5 12.5 8 9 4.5M12.5 8H6" />
+          </svg>
           <span>خروج</span>
         </button>
       </nav>

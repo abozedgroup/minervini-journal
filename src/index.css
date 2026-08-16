@@ -1,18 +1,149 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import '@fontsource/ibm-plex-sans/300.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/300.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg: #ffffff;
+  --s1: #ffffff;
+  --s2: #f4f4f4;
+  --s3: #e0e0e0;
+  --border: #e0e0e0;
+  --border2: #c6c6c6;
+  --gold: #0f62fe;
+  --gold-hover: #0050e6;
+  --gold-pressed: #002d9c;
+  --on-primary: #ffffff;
+  --teal: #24a148;
+  --red: #da1e28;
+  --blue: #0f62fe;
+  --muted: #525252;
+  --muted2: #8c8c8c;
+  --fg: #161616;
+  --text: #161616;
+  --ink: #161616;
+  --warning: #f1c21b;
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  font-family: 'IBM Plex Sans Arabic', sans-serif;
-  background-color: #07080a;
-  color: #e2e8f0;
+  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.16px;
+  background-color: var(--bg);
+  color: var(--fg);
   direction: rtl;
 }
 
-.font-mono { font-family: 'IBM Plex Mono', monospace; }
-.font-display { font-family: 'Syne', sans-serif; }
+h1, h2, .text-balance {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -48px;
+  right: 8px;
+  z-index: var(--z-toast);
+  background: var(--gold);
+  color: var(--on-primary);
+  padding: 12px 16px;
+  font-size: 14px;
+  letter-spacing: 0.16px;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 8px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.skeleton {
+  background-color: var(--s2);
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.meter {
+  height: 8px;
+  background: var(--s3);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  transition: width 200ms ease;
+}
+
+.font-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 300;
+  letter-spacing: 0;
+}
+
+.text-gold { color: var(--gold); }
+.bg-gold { background-color: var(--gold); }
+.border-gold { border-color: var(--gold); }
+.hover\:bg-gold-hover:hover { background-color: var(--gold-hover); }
+.bg-gold-hover { background-color: var(--gold-hover); }
+.text-on-primary { color: var(--on-primary); }
+.bg-teal { background-color: var(--teal); }
+.text-teal { color: var(--teal); }
+.bg-red { background-color: var(--red); }
+.text-red { color: var(--red); }
+.border-red { border-color: var(--red); }
+.text-fg { color: var(--fg); }
+.text-muted { color: var(--muted); }
+.bg-bg { background-color: var(--bg); }
+.bg-canvas { background-color: var(--bg); }
+.bg-s1 { background-color: var(--s1); }
+.bg-s2 { background-color: var(--s2); }
+.bg-s3 { background-color: var(--s3); }
+.border-border { border-color: var(--border); }
+.text-ink { color: var(--ink); }
+
+/* Headings stay charcoal; IBM Blue is reserved for CTAs, links, and focus */
+h1.font-display,
+h2.font-display,
+h3.font-display,
+h1.text-gold,
+h2.text-gold,
+h3.text-gold {
+  color: var(--ink);
+}
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
@@ -27,63 +158,113 @@ body {
 }
 
 @keyframes panelIn {
-  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .animate-panel-in {
   animation: panelIn 0.15s ease forwards;
 }
 
-/* TipTap / ProseMirror dark theme */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-slide-up,
+  .animate-panel-in,
+  .skeleton {
+    animation: none;
+  }
+  .meter-fill {
+    transition: none;
+  }
+}
+
+/* Carbon-style focus: 2px IBM Blue bottom rule */
+@layer components {
+  .carbon-input {
+    background-color: var(--s2);
+    color: var(--fg);
+    border: 0;
+    border-radius: 0;
+    padding: 11px 16px;
+    box-shadow: inset 0 -1px 0 var(--border);
+  }
+  .carbon-input:focus {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+    box-shadow: inset 0 -2px 0 var(--gold);
+  }
+  .carbon-input-error {
+    box-shadow: inset 0 -2px 0 var(--red);
+  }
+  .carbon-btn {
+    background-color: var(--gold);
+    color: var(--on-primary);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.29;
+    letter-spacing: 0.16px;
+    border-radius: 0;
+    padding: 12px 16px;
+    min-height: 48px;
+  }
+  .carbon-btn:hover {
+    background-color: var(--gold-hover);
+  }
+  .carbon-btn:active {
+    background-color: var(--gold-pressed);
+  }
+}
+
+/* TipTap / ProseMirror — light Carbon surface */
 .ProseMirror {
   min-height: 350px;
   padding: 16px;
   outline: none;
   direction: rtl;
-  line-height: 1.8;
-  color: #e2e8f4;
-  font-family: 'IBM Plex Sans Arabic', sans-serif;
-  background: #0e1016;
-  border-radius: 8px;
-  border: 1px solid #1e2438;
+  line-height: 1.5;
+  letter-spacing: 0.16px;
+  color: var(--fg);
+  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif;
+  background: var(--s2);
+  border-radius: 0;
+  border: 1px solid var(--border);
 }
 .ProseMirror p { margin-bottom: 10px; }
-.ProseMirror h1 { font-size: 1.4rem; font-weight: 700; color: #f0b429; margin: 16px 0 10px; }
-.ProseMirror h2 { font-size: 1.15rem; font-weight: 600; color: #e2e8f4; margin: 14px 0 8px; }
-.ProseMirror h3 { font-size: 1rem; font-weight: 600; color: #6b7a9e; margin: 12px 0 6px; }
+.ProseMirror h1 { font-size: 1.4rem; font-weight: 300; color: var(--ink); margin: 16px 0 10px; }
+.ProseMirror h2 { font-size: 1.15rem; font-weight: 400; color: var(--ink); margin: 14px 0 8px; }
+.ProseMirror h3 { font-size: 1rem; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
 .ProseMirror ul, .ProseMirror ol { padding-right: 24px; margin-bottom: 10px; }
 .ProseMirror li { margin-bottom: 5px; }
 .ProseMirror blockquote {
-  border-right: 3px solid #f0b429;
+  border-right: 3px solid var(--gold);
   padding-right: 14px;
-  color: #6b7a9e;
+  color: var(--muted);
   margin: 10px 0;
-  font-style: italic;
 }
 .ProseMirror img {
   max-width: 100%;
-  border-radius: 10px;
+  border-radius: 0;
   margin: 10px 0;
-  border: 1px solid #1e2438;
+  border: 1px solid var(--border);
 }
-.ProseMirror mark { background: rgba(240,180,41,0.2); color: #f0b429; border-radius: 3px; padding: 0 2px; }
-.ProseMirror a { color: #118ab2; text-decoration: underline; cursor: pointer; }
+.ProseMirror mark { background: rgba(15, 98, 254, 0.12); color: var(--gold); padding: 0 2px; }
+.ProseMirror a { color: var(--gold); text-decoration: underline; cursor: pointer; }
+.ProseMirror a:hover { color: var(--gold-hover); }
 .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: #4a5578;
+  color: var(--muted2);
   pointer-events: none;
   float: right;
   height: 0;
 }
-.ProseMirror:focus { outline: none; }
+.ProseMirror:focus { outline: none; box-shadow: inset 0 -2px 0 var(--gold); }
 .tiptap-toolbar button {
-  background: #141720;
-  border: 1px solid #1e2438;
-  color: #e2e8f0;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  color: var(--fg);
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: 0;
   cursor: pointer;
   margin: 0 2px;
 }
-.tiptap-toolbar button:hover { border-color: #f0b429; color: #f0b429; }
-.tiptap-toolbar button.is-active { background: #f0b429; color: #07080a; border-color: #f0b429; }
+.tiptap-toolbar button:hover { border-color: var(--gold); color: var(--gold); }
+.tiptap-toolbar button.is-active { background: var(--gold); color: var(--on-primary); border-color: var(--gold); }

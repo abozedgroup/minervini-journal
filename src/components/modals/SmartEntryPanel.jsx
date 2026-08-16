@@ -6,10 +6,10 @@ import { calcSystemMetrics, calcDynamicRisk, calcTargets, calcPortfolioHeat } fr
 import { defaultPlan, defaultExitConditions } from '../../utils/storage';
 
 function MetricCard({ label, value, unit, color }) {
-  const colorClass = color === 'gold' ? 'text-[#f0b429]' : color === 'red' ? 'text-[#ef476f]' : 'text-fg';
+  const colorClass = color === 'gold' ? 'text-gold' : color === 'red' ? 'text-red' : 'text-fg';
   return (
-    <div className="bg-[#0e1016] rounded-lg p-3 text-right">
-      <p className="text-xs text-gray-500 mb-0.5">{label}</p>
+    <div className="bg-s1 rounded-lg p-3 text-right">
+      <p className="text-xs text-muted mb-0.5">{label}</p>
       <p className={`text-lg font-mono font-bold ${colorClass}`}>
         {value != null ? (typeof value === 'number' && value % 1 !== 0 ? value.toFixed(2) : value) : '—'}
         {unit && <span className="text-sm mr-0.5">{unit}</span>}
@@ -117,7 +117,7 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
             <label className="block text-muted text-sm mb-1">الأسعار</label>
             <div className="space-y-3 bg-s2 rounded-lg p-4 border border-border">
               <div>
-                <label className="block text-xs text-gray-500 mb-0.5">سعر الدخول (Pivot) *</label>
+                <label className="block text-xs text-muted mb-0.5">سعر الدخول (Pivot) *</label>
                 <input
                   type="number"
                   step="0.01"
@@ -129,7 +129,7 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
                 />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-0.5">وقف الخسارة *</label>
+                <label className="block text-xs text-muted mb-0.5">وقف الخسارة *</label>
                 <input
                   type="number"
                   step="0.01"
@@ -139,10 +139,10 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
                   className="w-full bg-s3 border border-border rounded-lg px-3 py-2 font-mono text-fg"
                   dir="ltr"
                 />
-                <p className="text-xs text-gray-500 mt-0.5">يجب أن يكون أقل من سعر الدخول</p>
+                <p className="text-xs text-muted mt-0.5">يجب أن يكون أقل من سعر الدخول</p>
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-0.5">أقرب مقاومة (اختياري)</label>
+                <label className="block text-xs text-muted mb-0.5">أقرب مقاومة (اختياري)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -152,7 +152,7 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
                   className="w-full bg-s3 border border-border rounded-lg px-3 py-2 font-mono text-fg"
                   dir="ltr"
                 />
-                <p className="text-xs text-gray-500 mt-0.5">لحساب R:R المرجعي فقط</p>
+                <p className="text-xs text-muted mt-0.5">لحساب R:R المرجعي فقط</p>
               </div>
             </div>
           </div>
@@ -168,7 +168,7 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
             {advancedOpen && (
               <div className="mt-2 space-y-2 bg-s2 rounded-lg p-3 border border-border">
                 <div>
-                  <label className="block text-xs text-gray-500 mb-0.5">تجاوز نسبة المخاطرة %</label>
+                  <label className="block text-xs text-muted mb-0.5">تجاوز نسبة المخاطرة %</label>
                   <input
                     type="range"
                     min="0.5"
@@ -181,14 +181,14 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
                   <span className="text-sm font-mono text-gold">{riskOverride}%</span>
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-0.5">أسلوب الصفقة</label>
+                  <label className="block text-xs text-muted mb-0.5">أسلوب الصفقة</label>
                   <div className="flex gap-2">
                     {['swing', 'position', 'both'].map((s) => (
                       <button
                         key={s}
                         type="button"
                         onClick={() => setStyle(s)}
-                        className={`px-2 py-1 rounded text-xs border ${style === s ? 'border-[#f0b429] bg-[#f0b429]/10 text-[#f0b429]' : 'border-border text-muted'}`}
+                        className={`px-2 py-1 rounded text-xs border ${style === s ? 'border-gold bg-gold/10 text-gold' : 'border-border text-muted'}`}
                       >
                         {s === 'swing' ? 'سوينج' : s === 'position' ? 'بوزيشن' : 'كلاهما'}
                       </button>
@@ -260,7 +260,7 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
                 <span className="text-sm">يوم</span>
               </div>
               <div>
-                <label className="text-xs text-gray-500">➕ شرط خاص</label>
+                <label className="text-xs text-muted">➕ شرط خاص</label>
                 <input
                   type="text"
                   value={customCondition}
@@ -281,14 +281,14 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
               <div
                 className={`p-3 rounded-lg border text-right ${
                   marketCondition === 'easy'
-                    ? 'bg-teal-500/10 border-teal-500/30'
+                    ? 'bg-teal/10 border-teal/30'
                     : marketCondition === 'normal'
-                      ? 'bg-yellow-500/10 border-yellow-500/30'
-                      : 'bg-red-500/10 border-red-500/30'
+                      ? 'bg-warning/10 border-warning/30'
+                      : 'bg-red/10 border-red/30'
                 }`}
               >
                 <p className="text-sm font-semibold">{marketLabel}</p>
-                <p className="text-xs text-gray-400">{marketReason}</p>
+                <p className="text-xs text-muted">{marketReason}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -298,60 +298,60 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
                 <MetricCard label="% من المحفظة" value={smart?.positionPct != null ? smart.positionPct * 100 : null} unit="%" />
               </div>
 
-              <div className="bg-[#0e1016] rounded-lg p-4">
-                <p className="text-xs text-gray-500 mb-3 text-right">الأهداف المرجعية (للتخطيط — الخروج سلوكي)</p>
+              <div className="bg-s1 rounded-lg p-4">
+                <p className="text-xs text-muted mb-3 text-right">الأهداف المرجعية (للتخطيط — الخروج سلوكي)</p>
                 <div className="space-y-2">
                   {[
-                    { label: 'الحد الأدنى 2R', price: targets?.target2R, color: 'text-gray-400' },
-                    { label: `متوسطك ${avgR.toFixed(1)}R`, price: targets?.targetAvg, color: 'text-[#f0b429]' },
-                    { label: 'مثالي 3R', price: targets?.target3R, color: 'text-[#06d6a0]' },
+                    { label: 'الحد الأدنى 2R', price: targets?.target2R, color: 'text-muted' },
+                    { label: `متوسطك ${avgR.toFixed(1)}R`, price: targets?.targetAvg, color: 'text-gold' },
+                    { label: 'مثالي 3R', price: targets?.target3R, color: 'text-teal' },
                   ].map((t, i) => (
                     <div key={i} className="flex justify-between items-center">
                       <span className={`text-sm font-mono font-bold ${t.color}`}>
                         ${t.price != null ? t.price.toFixed(2) : '—'}
                       </span>
-                      <span className="text-xs text-gray-400">{t.label}</span>
+                      <span className="text-xs text-muted">{t.label}</span>
                     </div>
                   ))}
                   {resistanceNum > 0 && (
-                    <div className="border-t border-[#1e2438] pt-2 mt-2">
+                    <div className="border-t border-border pt-2 mt-2">
                       <div className="flex justify-between">
                         <span className="text-sm font-mono text-blue-400">{rrWithResistance.toFixed(1)}:1 R:R</span>
-                        <span className="text-xs text-gray-400">مقاومة: ${resistanceNum.toFixed(2)}</span>
+                        <span className="text-xs text-muted">مقاومة: ${resistanceNum.toFixed(2)}</span>
                       </div>
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="bg-[#0e1016] rounded-lg p-4">
-                <p className="text-xs text-gray-500 mb-2 text-right">تأثير على المحفظة</p>
+              <div className="bg-s1 rounded-lg p-4">
+                <p className="text-xs text-muted mb-2 text-right">تأثير على المحفظة</p>
                 <div className="flex justify-between text-sm">
-                  <span className={portfolioHeatAfter > 0.06 ? 'text-red-400' : 'text-[#f0b429]'}>
+                  <span className={portfolioHeatAfter > 0.06 ? 'text-red' : 'text-gold'}>
                     {(portfolioHeatAfter * 100).toFixed(1)}%
                   </span>
-                  <span className="text-gray-400">الخطر الكلي بعد الصفقة</span>
+                  <span className="text-muted">الخطر الكلي بعد الصفقة</span>
                 </div>
                 {portfolioHeatAfter > 0.06 && (
-                  <p className="text-xs text-red-400 mt-1 text-right">⚠️ تجاوز 6% — فكر في تقليل الحجم</p>
+                  <p className="text-xs text-red mt-1 text-right">⚠️ تجاوز 6% — فكر في تقليل الحجم</p>
                 )}
               </div>
 
               <div
                 className={`p-3 rounded-lg text-right border ${
-                  isEdgePositive ? 'bg-teal-500/10 border-teal-500/30' : 'bg-red-500/10 border-red-500/30'
+                  isEdgePositive ? 'bg-teal/10 border-teal/30' : 'bg-red/10 border-red/30'
                 }`}
               >
                 <p className="text-sm font-semibold">
                   {isEdgePositive ? '✅ الصفقة متوافقة مع نظامك' : '⚠️ ضعيفة مقارنة بنظامك'}
                 </p>
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   Breakeven: {breakevenWR.toFixed(0)}% | نسبة فوزك: {(winRate * 100).toFixed(0)}%
                 </p>
               </div>
             </>
           ) : (
-            <div className="flex items-center justify-center min-h-[200px] text-gray-500 text-sm">
+            <div className="flex items-center justify-center min-h-[200px] text-muted text-sm">
               أدخل سعر الدخول والوقف لرؤية الحسابات
             </div>
           )}
@@ -366,7 +366,7 @@ export default function SmartEntryPanel({ open, stock, settings, onClose, onConf
           type="button"
           onClick={handleConfirm}
           disabled={!pivotNum || !stopNum || pivotNum <= stopNum}
-          className="px-4 py-2 rounded-lg bg-[#f0b429] text-black font-bold disabled:opacity-50"
+          className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold disabled:opacity-50"
         >
           تأكيد الخطة ←
         </button>

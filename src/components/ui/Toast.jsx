@@ -5,9 +5,9 @@ const ToastContext = createContext(null);
 const TOAST_DURATION = 3000;
 
 const typeStyles = {
-  success: 'bg-teal/95 text-black border-teal',
-  error: 'bg-red/95 text-white border-red',
-  info: 'bg-gold/95 text-black border-gold',
+  success: 'bg-teal text-on-primary border-teal',
+  error: 'bg-red text-on-primary border-red',
+  info: 'bg-gold text-on-primary border-gold',
 };
 
 export function ToastProvider({ children }) {
@@ -32,11 +32,11 @@ export function ToastProvider({ children }) {
 function ToastList({ toasts }) {
   if (toasts.length === 0) return null;
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col gap-2 max-w-md w-full mx-4 pointer-events-none">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 max-w-md w-full mx-4 pointer-events-none" role="status">
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`px-4 py-3 rounded-lg shadow-lg border font-medium text-center animate-[fadeIn_0.2s_ease-out] ${typeStyles[t.type] || typeStyles.success}`}
+          className={`px-4 py-3 rounded-none border text-sm text-center animate-[fadeIn_0.2s_ease-out] ${typeStyles[t.type] || typeStyles.success}`}
         >
           {t.message}
         </div>

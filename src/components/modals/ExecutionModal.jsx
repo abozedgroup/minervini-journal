@@ -71,12 +71,12 @@ export default function ExecutionModal({ stock, settings, onClose, onConfirm }) 
   return (
     <Modal open={!!stock} onClose={onClose} title="تأكيد الدخول" size="sm">
       <div className="space-y-4" dir="rtl">
-        <div className="bg-[#0e1016] rounded-lg p-4 mb-4 text-right">
-          <p className="text-xs text-gray-500">الخطة كانت</p>
-          <p className="text-lg font-mono font-bold text-[#f0b429]">
+        <div className="bg-s1 rounded-lg p-4 mb-4 text-right">
+          <p className="text-xs text-muted">الخطة كانت</p>
+          <p className="text-lg font-mono font-bold text-gold">
             ${pivot.toFixed(2)} دخول | ${stop.toFixed(2)} وقف
           </p>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-muted mt-1">
             {plannedShares} سهم | ${(plan.positionValue ?? 0).toLocaleString()}
           </p>
         </div>
@@ -96,7 +96,7 @@ export default function ExecutionModal({ stock, settings, onClose, onConfirm }) 
           {actualEntry && (
             <div
               className={`mt-2 p-2 rounded text-right text-sm ${
-                slippage <= 0 ? 'text-teal-400' : slippage <= 0.01 ? 'text-teal-400' : slippage <= 0.03 ? 'text-yellow-400' : 'text-red-400'
+                slippage <= 0 ? 'text-teal' : slippage <= 0.01 ? 'text-teal' : slippage <= 0.03 ? 'text-warning' : 'text-red'
               }`}
             >
               {slippage <= 0
@@ -111,9 +111,9 @@ export default function ExecutionModal({ stock, settings, onClose, onConfirm }) 
         </div>
 
         {actualEntry && (
-          <div className="bg-[#0e1016] rounded p-3 text-right">
-            <p className="text-xs text-gray-500">الأسهم المعدّلة بالسعر الفعلي</p>
-            <p className="text-lg font-mono font-bold text-white">{recalcShares} سهم</p>
+          <div className="bg-s1 rounded p-3 text-right">
+            <p className="text-xs text-muted">الأسهم المعدّلة بالسعر الفعلي</p>
+            <p className="text-lg font-mono font-bold text-fg">{recalcShares} سهم</p>
           </div>
         )}
 
@@ -132,7 +132,7 @@ export default function ExecutionModal({ stock, settings, onClose, onConfirm }) 
           type="button"
           onClick={handleConfirmEntry}
           disabled={!actualEntry}
-          className="w-full py-3 bg-[#f0b429] text-black font-bold rounded-lg disabled:opacity-50"
+          className="w-full py-3 bg-gold text-on-primary font-bold rounded-lg disabled:opacity-50"
         >
           تأكيد الدخول → فتح الصفقة
         </button>

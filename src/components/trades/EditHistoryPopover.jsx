@@ -22,7 +22,7 @@ export default function EditHistoryPopover({ editHistory }) {
         📝 معدَّل
       </button>
       {open && (
-        <div className="absolute bottom-full right-0 mb-2 w-80 max-h-72 overflow-y-auto bg-s1 border border-border rounded-xl shadow-xl p-3 z-50">
+        <div className="absolute bottom-full right-0 mb-2 w-80 max-h-72 overflow-y-auto bg-canvas border border-border p-3 z-[50]">
           <p className="text-muted text-xs font-medium mb-2">سجل التعديلات</p>
           <div className="space-y-3">
             {[...history].reverse().map((record, i) => {

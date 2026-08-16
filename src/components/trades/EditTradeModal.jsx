@@ -142,7 +142,7 @@ export default function EditTradeModal({ trade, username, onSave, onClose }) {
               <label className="block text-muted text-sm mb-2">الدرجة</label>
               <div className="flex gap-2">
                 {['A', 'B', 'C'].map((g) => (
-                  <button key={g} type="button" onClick={() => setForm((p) => ({ ...p, grade: g }))} className={`px-4 py-2 rounded-lg border font-bold ${form.grade === g ? 'bg-gold text-black border-gold' : 'border-border text-muted hover:bg-s2'}`}>{g}</button>
+                  <button key={g} type="button" onClick={() => setForm((p) => ({ ...p, grade: g }))} className={`px-4 py-2 rounded-lg border font-bold ${form.grade === g ? 'bg-gold text-on-primary border-gold' : 'border-border text-muted hover:bg-s2'}`}>{g}</button>
                 ))}
               </div>
             </div>
@@ -161,7 +161,7 @@ export default function EditTradeModal({ trade, username, onSave, onClose }) {
         </div>
         <div className="flex gap-2 justify-end">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border text-fg hover:bg-s2">إلغاء</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-black font-bold">حفظ</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold">حفظ</button>
         </div>
       </form>
     </Modal>

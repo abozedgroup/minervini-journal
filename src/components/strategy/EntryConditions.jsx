@@ -67,7 +67,7 @@ export default function EntryConditions({ data, onChange }) {
               row={{ ...rule, timeframe: 'يومي' }}
               onChange={(patch) => updateEntryRule(rule.id, patch)}
               deletable={false}
-              borderColor="#f0b429"
+              borderColor="#0f62fe"
               showTimeframe={false}
             >
               {rule.type === 'pivot_pct' && (
@@ -93,7 +93,7 @@ export default function EntryConditions({ data, onChange }) {
             row={{ id: 'vol1', enabled: entry.volumeAtEntry?.enabled !== false, timeframe: 'يومي' }}
             onChange={(patch) => updateVolume(patch)}
             deletable={false}
-            borderColor="#f0b429"
+            borderColor="#0f62fe"
             showTimeframe={false}
           >
             حجم يوم الدخول ≥ المتوسط بـ <InlineNumber value={entry.volumeAtEntry?.pct ?? 40} onChange={(v) => updateVolume({ pct: v })} />%
@@ -102,7 +102,7 @@ export default function EntryConditions({ data, onChange }) {
             row={{ id: 'vol2', enabled: entry.volumeAboveDays?.enabled === true, timeframe: 'يومي' }}
             onChange={(patch) => updateVolumeAboveDays(patch)}
             deletable={false}
-            borderColor="#f0b429"
+            borderColor="#0f62fe"
             showTimeframe={false}
           >
             حجم الاختراق أعلى من <InlineNumber value={entry.volumeAboveDays?.days ?? 3} onChange={(v) => updateVolumeAboveDays({ days: v })} min={1} /> أيام الماضية

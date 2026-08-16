@@ -18,6 +18,7 @@ import AddStockModal from '../components/modals/AddStockModal';
 import SmartEntryPanel from '../components/modals/SmartEntryPanel';
 import ExecutionModal from '../components/modals/ExecutionModal';
 import CloseTradeModal from '../components/modals/CloseTradeModal';
+import EmptyState from '../components/ui/EmptyState';
 
 const SETUP_OPTIONS = ['VCP', 'Pivot Breakout', 'Cup & Handle', 'Flat Base', 'RSI Bounce'];
 const EXEC_CHECKS = [
@@ -164,12 +165,12 @@ export default function Watchlist({ user }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur border-b border-border px-6 py-4 flex items-center justify-between">
-        <h1 className="font-display text-xl text-fg">قائمة المراقبة</h1>
+      <header className="sticky top-0 z-10 bg-canvas border-b border-border h-12 px-6 flex items-center justify-between">
+        <h1 className="text-sm text-fg">قائمة المراقبة</h1>
         <button
           type="button"
           onClick={() => setAddModalOpen(true)}
-          className="px-4 py-2 rounded-lg bg-gold text-black font-bold text-sm hover:bg-gold/90"
+          className="px-4 py-2 bg-gold text-on-primary text-sm hover:bg-gold-hover"
         >
           + إضافة سهم
         </button>
@@ -192,20 +193,20 @@ export default function Watchlist({ user }) {
           </div>
         )}
 
-        <div className="flex gap-2 mb-6 border-b border-border pb-2">
+        <div className="flex mb-6 border-b border-border">
           {[
-            { key: 'watching', label: '👁 المراقبة' },
-            { key: 'ready', label: '🎯 جاهز' },
-            { key: 'open', label: '📈 مفتوحة' },
-            { key: 'closed', label: '✅ مغلقة' },
+            { key: 'watching', label: 'المراقبة' },
+            { key: 'ready', label: 'جاهز' },
+            { key: 'open', label: 'مفتوحة' },
+            { key: 'closed', label: 'مغلقة' },
             { key: 'monthly', label: 'شهري' },
           ].map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                tab === t.key ? 'bg-gold/20 text-gold border border-gold/50' : 'text-muted hover:text-fg border border-transparent'
+              className={`px-5 py-4 text-sm rounded-none ${
+                tab === t.key ? 'text-fg font-semibold border-b-2 border-gold -mb-px' : 'text-muted hover:text-fg'
               }`}
             >
               {t.label}
@@ -282,9 +283,21 @@ export default function Watchlist({ user }) {
                 )
               )}
             {filtered.length === 0 && (
-              <p className="text-muted text-center py-8">
-                {watchlist.length === 0 ? 'لا توجد أسهم. أضف سهم من الزر أعلاه.' : 'لا توجد نتائج لهذا الفلتر.'}
-              </p>
+              <EmptyState
+                title={watchlist.length === 0 ? 'قائمة المراقبة فارغة' : 'لا نتائج لهذا الفلتر'}
+                body={watchlist.length === 0
+                  ? 'أضف رمزاً تتبعه. السهم يبقى هنا بعد إغلاق الصفقة، بحالة مراقبة أو جاهز.'
+                  : 'جرّب استراتيجية أخرى أو أزل الفلتر لعرض كل الرموز.'}
+                action={watchlist.length === 0 ? (
+                  <button type="button" onClick={() => setAddModalOpen(true)} className="carbon-btn">
+                    إضافة سهم
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setStrategyFilterId('')} className="px-4 py-3 min-h-12 text-sm text-gold border border-gold hover:bg-s2">
+                    إظهار الكل
+                  </button>
+                )}
+              />
             )}
           </div>
           );
@@ -293,24 +306,24 @@ export default function Watchlist({ user }) {
         {tab === 'open' && (
           <div className="space-y-6">
             {liveError === 'backend_offline' && openStocks.length > 0 && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-right">
-                <span className="text-red-400 text-sm">
+              <div className="flex items-center gap-2 px-4 py-2 bg-red/10 border border-red/20 rounded-lg text-right">
+                <span className="text-red text-sm">
                   ⚠️ الخادم غير متصل — شغّل:{' '}
-                  <code className="mx-1 text-xs bg-[#0e1016] px-2 py-0.5 rounded font-mono">uvicorn main:app --reload --port 8000</code>
+                  <code className="mx-1 text-xs bg-s1 px-2 py-0.5 rounded font-mono">uvicorn main:app --reload --port 8000</code>
                 </span>
               </div>
             )}
             {liveLoading && !liveError && openStocks.length > 0 && (
-              <div className="flex items-center gap-2 text-gray-400 text-sm">
-                <div className="w-3 h-3 rounded-full bg-[#f0b429] animate-pulse" />
+              <div className="flex items-center gap-2 text-muted text-sm">
+                <div className="w-3 h-3 rounded-full bg-gold animate-pulse" />
                 جاري جلب الأسعار...
               </div>
             )}
             {liveLastUpdated && !liveLoading && openStocks.length > 0 && (
-              <div className="flex items-center gap-2 text-gray-500 text-xs">
-                <div className="w-2 h-2 rounded-full bg-teal-400" />
+              <div className="flex items-center gap-2 text-muted text-xs">
+                <div className="w-2 h-2 rounded-full bg-teal" />
                 محدّث: {liveLastUpdated.toLocaleTimeString('ar')}
-                <button type="button" onClick={refreshLive} className="text-[#f0b429] hover:underline mr-2">
+                <button type="button" onClick={refreshLive} className="text-gold hover:underline mr-2">
                   🔄 تحديث
                 </button>
               </div>
@@ -336,7 +349,15 @@ export default function Watchlist({ user }) {
               />
             ))}
             {openStocks.length === 0 && (
-              <p className="text-muted text-center py-8">لا توجد صفقات مفتوحة.</p>
+              <EmptyState
+                title="لا صفقات مفتوحة"
+                body="الصفقة المفتوحة تظهر هنا مع الحرارة وR الحالي حتى تغلق بالكامل."
+                action={
+                  <button type="button" onClick={() => setTab('ready')} className="carbon-btn">
+                    عرض الجاهز للدخول
+                  </button>
+                }
+              />
             )}
           </div>
         )}
@@ -534,8 +555,8 @@ function WatchingStockCard({ stock, strategies, onUpdate, onRemove, onEdit, onOp
         </div>
         <div className="shrink-0 flex items-center gap-1">
           <svg width="36" height="36" className="rotate-[-90deg]">
-            <circle cx="18" cy="18" r="14" fill="none" stroke="#1e2438" strokeWidth="3" />
-            <circle cx="18" cy="18" r="14" fill="none" stroke={readiness >= 80 ? '#10b981' : readiness >= 50 ? '#f0b429' : '#ef4444'} strokeWidth="3" strokeDasharray={2 * Math.PI * 14} strokeDashoffset={2 * Math.PI * 14 * (1 - readiness / 100)} strokeLinecap="round" />
+            <circle cx="18" cy="18" r="14" fill="none" stroke="#e0e0e0" strokeWidth="3" />
+            <circle cx="18" cy="18" r="14" fill="none" stroke={readiness >= 80 ? '#24a148' : readiness >= 50 ? '#0f62fe' : '#da1e28'} strokeWidth="3" strokeDasharray={2 * Math.PI * 14} strokeDashoffset={2 * Math.PI * 14 * (1 - readiness / 100)} strokeLinecap="round" />
           </svg>
           <span className="text-xs font-mono text-fg w-6">{readiness}%</span>
         </div>
@@ -551,7 +572,7 @@ function WatchingStockCard({ stock, strategies, onUpdate, onRemove, onEdit, onOp
       {previewLine && <div className="text-muted text-xs truncate max-w-full mb-2">{previewLine}</div>}
       <div className="flex gap-2 pt-2 border-t border-border" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onNavigate} className="px-3 py-1.5 rounded-lg border border-border text-sm hover:bg-s2">تفاصيل</button>
-        <button type="button" onClick={(e) => { e.stopPropagation(); onOpenSmartEntry?.(); }} className="px-3 py-1.5 rounded-lg bg-gold text-black text-sm font-bold hover:bg-gold/90">جاهز للدخول 🎯</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onOpenSmartEntry?.(); }} className="px-3 py-1.5 rounded-lg bg-gold text-on-primary text-sm font-bold hover:bg-gold-hover">جاهز للدخول 🎯</button>
       </div>
     </div>
   );
@@ -631,10 +652,10 @@ function ReadyStockCard({ stock, strategies, portfolioSize, settings = {}, onUpd
       </div>
       <div className="flex flex-wrap gap-1 mb-2">
         {RISK_PCT_OPTIONS.map((p) => (
-          <button key={p} type="button" onClick={() => updatePlan({ riskPct: p })} className={`px-2 py-1 rounded text-xs font-mono ${riskPct === p ? 'bg-gold text-black' : 'bg-s2 border border-border text-muted hover:text-fg'}`}>{p}%</button>
+          <button key={p} type="button" onClick={() => updatePlan({ riskPct: p })} className={`px-2 py-1 rounded text-xs font-mono ${riskPct === p ? 'bg-gold text-on-primary' : 'bg-s2 border border-border text-muted hover:text-fg'}`}>{p}%</button>
         ))}
       </div>
-      {positionPct > 25 && positionPct > 0 && <div className="rounded-lg p-2 bg-amber-500/20 border border-amber-500/50 text-amber-200 text-xs mb-2">⚠️ المركز كبير — مينيرفيني يوصي بـ 25% كحد أقصى</div>}
+      {positionPct > 25 && positionPct > 0 && <div className="rounded-lg p-2 bg-warning/20 border border-warning/50 text-fg text-xs mb-2">⚠️ المركز كبير — مينيرفيني يوصي بـ 25% كحد أقصى</div>}
       {rr < 2 && (pivot > 0 || stop > 0) && <div className="rounded-lg p-2 bg-red/20 border border-red/50 text-red text-xs mb-2">⚠️ R:R ضعيف — الحد الأدنى لمينيرفيني 2:1</div>}
       <div className="mb-3">
         <p className="text-muted text-xs mb-1">الدخول</p>
@@ -653,7 +674,7 @@ function ReadyStockCard({ stock, strategies, portfolioSize, settings = {}, onUpd
         {onEditPlan && <button type="button" onClick={onEditPlan} className="px-3 py-1.5 rounded-lg border border-border text-muted text-sm hover:bg-s2">← تعديل الخطة</button>}
         <button type="button" onClick={onEdit} className="px-3 py-1.5 rounded-lg border border-border text-sm hover:bg-s2">تعديل السهم</button>
         <button type="button" onClick={onRemove} className="px-3 py-1.5 rounded-lg border border-red/50 text-red text-sm hover:bg-red/10">🗑</button>
-        <button type="button" onClick={onExecute} disabled={!canExecute} className="px-4 py-2 rounded-lg bg-teal text-black font-bold hover:bg-teal/90 disabled:opacity-50 disabled:cursor-not-allowed">دخلت الصفقة 📈</button>
+        <button type="button" onClick={onExecute} disabled={!canExecute} className="px-4 py-3 min-h-12 bg-teal text-on-primary text-sm hover:bg-teal/90 disabled:opacity-50 disabled:cursor-not-allowed">دخلت الصفقة</button>
       </div>
     </div>
   );
@@ -721,7 +742,7 @@ function EditStockModal({ stock, onClose, onSave }) {
         <div><label className="block text-muted text-sm mb-1">ملاحظة الدخول</label><textarea value={form.entryNote} onChange={(e) => setForm({ ...form, entryNote: e.target.value })} rows={2} className="w-full bg-s2 border border-border rounded-lg px-3 py-2 text-fg" dir="rtl" /></div>
         <div className="flex gap-2 justify-end">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border text-fg hover:bg-s2">إلغاء</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-black font-bold">حفظ</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold">حفظ</button>
         </div>
       </form>
     </Modal>
@@ -849,27 +870,27 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
   const displayPnLPct = stock.live ? stock.live.unrealizedPnLPct : unrealizedPnLPct;
 
   return (
-    <div className="open-trade-card bg-s1 border border-[#1e2438] rounded-xl overflow-hidden" dir="rtl">
+    <div className="open-trade-card bg-s1 border border-border rounded-xl overflow-hidden" dir="rtl">
       {/* ═══ HEADER BAR ═══ */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-[#1e2438]">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-2xl font-bold text-white font-mono">{stock.ticker}</span>
-          <span className="px-2 py-1 rounded-full text-xs bg-teal-500/20 text-teal-400 border border-teal-500/30">مفتوحة</span>
-          <span className="text-xs text-gray-500">
+          <span className="text-2xl font-bold text-fg font-mono">{stock.ticker}</span>
+          <span className="px-2 py-1 text-xs bg-teal/20 text-teal border border-teal/30">مفتوحة</span>
+          <span className="text-xs text-muted">
             دخول: {entryDateStr} · {daysSinceEntry} يوم
           </span>
           <EditHistoryPopover editHistory={trade.editHistory} />
         </div>
         <div className="flex gap-2">
           {onEdit && (
-            <button type="button" onClick={onEdit} className="text-xs px-3 py-1.5 rounded border border-[#1e2438] text-gray-400 hover:text-white hover:border-gray-500">
+            <button type="button" onClick={onEdit} className="text-xs px-3 py-1.5 rounded border border-border text-muted hover:text-fg hover:border-muted">
               ✏️ تعديل
             </button>
           )}
           {onDelete && (
-            <button type="button" onClick={onDelete} className="text-xs px-3 py-1.5 rounded border border-[#1e2438] text-gray-400 hover:text-white">🗑 حذف</button>
+            <button type="button" onClick={onDelete} className="text-xs px-3 py-1.5 rounded border border-border text-muted hover:text-fg">🗑 حذف</button>
           )}
-          <button type="button" onClick={onCloseClick} className="text-xs px-3 py-1.5 rounded border border-red-500/30 text-red-400 hover:bg-red-500/10">
+          <button type="button" onClick={onCloseClick} className="text-xs px-3 py-1.5 rounded border border-red/30 text-red hover:bg-red/10">
             إغلاق الصفقة
           </button>
         </div>
@@ -877,14 +898,14 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
 
       {/* ── LIVE PRICE BANNER ── */}
       {stock.live && (
-        <div className={`flex flex-wrap items-center justify-between gap-4 px-6 py-3 border-b border-[#1e2438] ${stock.live.changePct >= 0 ? 'bg-teal-500/5' : 'bg-red-500/5'}`} dir="rtl">
+        <div className={`flex flex-wrap items-center justify-between gap-4 px-6 py-3 border-b border-border ${stock.live.changePct >= 0 ? 'bg-teal/5' : 'bg-red/5'}`} dir="rtl">
           <div className="flex items-center gap-4 text-right">
             <div>
-              <p className="text-xs text-gray-500">السعر الحالي</p>
-              <p className="text-2xl font-bold text-white font-mono">${Number(stock.live.currentPrice).toFixed(2)}</p>
+              <p className="text-xs text-muted">السعر الحالي</p>
+              <p className="text-2xl font-bold text-fg font-mono">${Number(stock.live.currentPrice).toFixed(2)}</p>
             </div>
-            <div className={stock.live.changePct >= 0 ? 'text-teal-400' : 'text-red-400'}>
-              <p className="text-xs text-gray-500">التغير اليوم</p>
+            <div className={stock.live.changePct >= 0 ? 'text-teal' : 'text-red'}>
+              <p className="text-xs text-muted">التغير اليوم</p>
               <p className="text-lg font-bold font-mono">{stock.live.changePct >= 0 ? '+' : ''}{Number(stock.live.changePct).toFixed(2)}%</p>
             </div>
           </div>
@@ -892,11 +913,11 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
             <RProgressBar currentR={stock.live.currentR} entry={trade.entryPrice} stop={trade.currentStop ?? stock.plan?.stop} />
           </div>
           <div className="text-left">
-            <p className="text-xs text-gray-500">ربح/خسارة غير محقق</p>
-            <p className={`text-2xl font-bold font-mono ${stock.live.unrealizedPnL >= 0 ? 'text-teal-400' : 'text-red-400'}`}>
+            <p className="text-xs text-muted">ربح/خسارة غير محقق</p>
+            <p className={`text-2xl font-bold font-mono ${stock.live.unrealizedPnL >= 0 ? 'text-teal' : 'text-red'}`}>
               {stock.live.unrealizedPnL >= 0 ? '+' : ''}${Math.abs(stock.live.unrealizedPnL ?? 0).toLocaleString()}
             </p>
-            <p className={`text-xs ${(stock.live.unrealizedPnLPct ?? 0) >= 0 ? 'text-teal-400' : 'text-red-400'}`}>
+            <p className={`text-xs ${(stock.live.unrealizedPnLPct ?? 0) >= 0 ? 'text-teal' : 'text-red'}`}>
               {(stock.live.unrealizedPnLPct ?? 0) >= 0 ? '+' : ''}{((stock.live.unrealizedPnLPct ?? 0) * 100).toFixed(2)}%
             </p>
           </div>
@@ -905,26 +926,26 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
 
       {/* ── SMART HINTS ── */}
       {stock.live?.hints?.length > 0 && (
-        <div className="px-6 py-3 space-y-2 border-b border-[#1e2438]">
+        <div className="px-6 py-3 space-y-2 border-b border-border">
           {stock.live.hints.map((hint, i) => (
             <div
               key={i}
               className={`flex items-start gap-3 p-3 rounded-lg text-right ${
-                hint.type === 'danger' ? 'bg-red-500/10 border border-red-500/20' :
-                hint.type === 'warning' ? 'bg-yellow-500/10 border border-yellow-500/20' :
-                hint.type === 'success' ? 'bg-teal-500/10 border border-teal-500/20' :
+                hint.type === 'danger' ? 'bg-red/10 border border-red/20' :
+                hint.type === 'warning' ? 'bg-warning/10 border border-yellow-500/20' :
+                hint.type === 'success' ? 'bg-teal/10 border border-teal/20' :
                 'bg-blue-500/10 border border-blue-500/20'
               }`}
             >
               <div className="flex-1">
                 <p className={`text-sm font-semibold ${
-                  hint.type === 'danger' ? 'text-red-400' :
-                  hint.type === 'warning' ? 'text-yellow-400' :
-                  hint.type === 'success' ? 'text-teal-400' : 'text-blue-400'
+                  hint.type === 'danger' ? 'text-red' :
+                  hint.type === 'warning' ? 'text-warning' :
+                  hint.type === 'success' ? 'text-teal' : 'text-blue-400'
                 }`}>
                   {hint.icon} {hint.message}
                 </p>
-                <p className="text-xs text-gray-400 mt-0.5">{hint.action}</p>
+                <p className="text-xs text-muted mt-0.5">{hint.action}</p>
               </div>
             </div>
           ))}
@@ -932,43 +953,43 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
       )}
 
       {/* ═══ SECTION 1: KEY METRICS (4 cards) ═══ */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-0 border-b border-[#1e2438]">
-        <div className="p-5 border-l border-[#1e2438] text-right">
-          <p className="text-xs text-gray-500 mb-1">سعر الدخول</p>
-          <p className="text-2xl font-bold text-[#f0b429] font-mono">${Number(entry).toFixed(2)}</p>
-          <p className="text-xs text-gray-600 mt-1">{remainingShares} سهم</p>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-0 border-b border-border">
+        <div className="p-5 border-l border-border text-right">
+          <p className="text-xs text-muted mb-1">سعر الدخول</p>
+          <p className="text-2xl font-bold text-gold font-mono">${Number(entry).toFixed(2)}</p>
+          <p className="text-xs text-muted mt-1">{remainingShares} سهم</p>
         </div>
-        <div className="p-5 border-l border-[#1e2438] text-right">
-          <p className="text-xs text-gray-500 mb-1">وقف الخسارة</p>
-          <p className="text-2xl font-bold text-[#ef476f] font-mono">${Number(currentStop).toFixed(2)}</p>
-          <p className="text-xs text-gray-500 mt-1">
+        <div className="p-5 border-l border-border text-right">
+          <p className="text-xs text-muted mb-1">وقف الخسارة</p>
+          <p className="text-2xl font-bold text-red font-mono">${Number(currentStop).toFixed(2)}</p>
+          <p className="text-xs text-muted mt-1">
             أصلي: ${Number(originalStop).toFixed(2)}
-            {currentStop > originalStop && <span className="text-teal-400 mr-1">↑ محرّك</span>}
+            {currentStop > originalStop && <span className="text-teal mr-1">↑ محرّك</span>}
           </p>
         </div>
-        <div className="p-5 border-l border-[#1e2438] text-right">
-          <p className="text-xs text-gray-500 mb-1">R الحالي</p>
-          <p className={`text-2xl font-bold font-mono ${displayR >= 2 ? 'text-[#06d6a0]' : displayR >= 0 ? 'text-[#f0b429]' : 'text-[#ef476f]'}`}>
+        <div className="p-5 border-l border-border text-right">
+          <p className="text-xs text-muted mb-1">R الحالي</p>
+          <p className={`text-2xl font-bold font-mono ${displayR >= 2 ? 'text-teal' : displayR >= 0 ? 'text-gold' : 'text-red'}`}>
             {displayR >= 0 ? '+' : ''}{Number(displayR).toFixed(2)}R
           </p>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-muted mt-1">
             {displayR >= 2 ? '✅ ارفع الوقف لنقطة التعادل' : displayR >= 0 ? '⏳ قيد التطور' : '⚠️ تحت الضغط'}
           </p>
         </div>
         <div className="p-5 text-right">
-          <p className="text-xs text-gray-500 mb-1">الربح / الخسارة</p>
-          <p className={`text-2xl font-bold font-mono ${displayPnL >= 0 ? 'text-[#06d6a0]' : 'text-[#ef476f]'}`}>
+          <p className="text-xs text-muted mb-1">الربح / الخسارة</p>
+          <p className={`text-2xl font-bold font-mono ${displayPnL >= 0 ? 'text-teal' : 'text-red'}`}>
             {displayPnL >= 0 ? '+' : ''}${Math.abs(displayPnL ?? 0).toLocaleString()}
           </p>
-          <p className={`text-xs mt-1 ${(displayPnLPct ?? 0) >= 0 ? 'text-teal-400' : 'text-red-400'}`}>
+          <p className={`text-xs mt-1 ${(displayPnLPct ?? 0) >= 0 ? 'text-teal' : 'text-red'}`}>
             {(displayPnLPct ?? 0) >= 0 ? '+' : ''}{((displayPnLPct ?? 0) * 100).toFixed(2)}%
           </p>
         </div>
       </div>
 
       {/* R progress bar + milestone alerts */}
-      <div className="px-6 py-4 border-b border-[#1e2438] bg-[#0e1016]">
-        <div className="flex justify-between text-xs text-gray-500 mb-1 font-mono">
+      <div className="px-6 py-4 border-b border-border bg-s1">
+        <div className="flex justify-between text-xs text-muted mb-1 font-mono">
           <span>-1R</span>
           <span>0</span>
           <span>+1R</span>
@@ -976,22 +997,22 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
           <span>+3R</span>
           <span>+5R</span>
         </div>
-        <div className="h-3 bg-s2 rounded-full overflow-hidden relative">
+        <div className="h-3 bg-s2 overflow-hidden relative">
           <div
-            className="absolute inset-y-0 right-0 bg-gradient-to-l from-teal-500/80 to-gold/60 transition-all duration-300 rounded-full"
+            className="absolute inset-y-0 right-0 bg-gold transition-all duration-300"
             style={{
               width: `${Math.min(100, Math.max(0, ((displayR + 1) / 6) * 100))}%`,
             }}
           />
           <div
-            className="absolute top-0 bottom-0 w-0.5 bg-white/80 rounded-full"
+            className="absolute top-0 bottom-0 w-px bg-ink"
             style={{
               right: `${Math.min(100, Math.max(0, ((displayR + 1) / 6) * 100))}%`,
               transform: 'translateX(50%)',
             }}
           />
         </div>
-        <p className="text-xs text-center mt-1 text-gray-400 font-mono">
+        <p className="text-xs text-center mt-1 text-muted font-mono">
           ↑ الآن: {displayR >= 0 ? '+' : ''}{Number(displayR).toFixed(2)}R
         </p>
         {displayR >= 3 && (
@@ -1004,54 +1025,54 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
           <p className="text-xs text-gold mt-2 text-center">💡 فكر في رفع الوقف إلى نقطة التعادل</p>
         )}
         {displayR > -0.5 && displayR < 0 && (
-          <p className="text-xs text-amber-400 mt-2 text-center">⏳ قريب من التعادل</p>
+          <p className="text-xs text-warning mt-2 text-center">⏳ قريب من التعادل</p>
         )}
         {displayR <= -0.5 && (
-          <p className="text-xs text-red-400 mt-2 text-center">⚠️ اقترب من الوقف — راجع الصفقة</p>
+          <p className="text-xs text-red mt-2 text-center">⚠️ اقترب من الوقف — راجع الصفقة</p>
         )}
       </div>
 
       {/* Breakeven CTA */}
       {displayR >= 2 && stopPrice < entry && !breakevenDismissed && (
-        <div className="px-6 py-3 border-b border-[#1e2438] bg-[#f0b429]/10 border-l-4 border-l-[#f0b429]">
-          <p className="text-sm font-medium text-[#f0b429] mb-2">📌 السهم وصل +2R — هل تريد نقل الـ Stop لنقطة التعادل؟</p>
+        <div className="px-6 py-3 border-b border-border bg-gold/10 border-l-4 border-l-gold">
+          <p className="text-sm font-medium text-gold mb-2">📌 السهم وصل +2R — هل تريد نقل الـ Stop لنقطة التعادل؟</p>
           <div className="flex gap-2">
-            <button type="button" onClick={moveStopToBreakeven} className="px-3 py-1.5 rounded bg-[#f0b429] text-black font-medium text-xs">نعم، حرّك Stop إلى ${entry.toFixed(2)}</button>
-            <button type="button" onClick={() => setBreakevenDismissed(true)} className="px-3 py-1.5 rounded border border-[#1e2438] text-gray-500 text-xs">لاحقاً</button>
+            <button type="button" onClick={moveStopToBreakeven} className="px-3 py-1.5 rounded bg-gold text-on-primary font-medium text-xs">نعم، حرّك Stop إلى ${entry.toFixed(2)}</button>
+            <button type="button" onClick={() => setBreakevenDismissed(true)} className="px-3 py-1.5 rounded border border-border text-muted text-xs">لاحقاً</button>
           </div>
         </div>
       )}
 
       {/* ═══ SECTION 2: RISK MANAGEMENT ═══ */}
-      <div className="p-5 border-b border-[#1e2438]">
-        <h3 className="text-xs font-semibold text-gray-400 mb-4 flex items-center gap-2">
+      <div className="p-5 border-b border-border">
+        <h3 className="text-xs font-semibold text-muted mb-4 flex items-center gap-2">
           <span>🛡️</span> إدارة المخاطر
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-          <div className="bg-[#0e1016] rounded-lg p-4 text-right">
-            <p className="text-xs text-gray-500 mb-1">المخاطرة الأصلية</p>
-            <p className="text-lg font-bold text-[#ef476f] font-mono">${originalRisk.toLocaleString()}</p>
-            <p className="text-xs text-gray-500">{(originalRiskPct * 100).toFixed(1)}% من المحفظة</p>
+          <div className="bg-s1 rounded-lg p-4 text-right">
+            <p className="text-xs text-muted mb-1">المخاطرة الأصلية</p>
+            <p className="text-lg font-bold text-red font-mono">${originalRisk.toLocaleString()}</p>
+            <p className="text-xs text-muted">{(originalRiskPct * 100).toFixed(1)}% من المحفظة</p>
           </div>
-          <div className="bg-[#0e1016] rounded-lg p-4 text-right">
-            <p className="text-xs text-gray-500 mb-1">المخاطرة الحالية</p>
-            <p className={`text-lg font-bold font-mono ${currentStop >= entry ? 'text-[#06d6a0]' : 'text-[#f0b429]'}`}>
+          <div className="bg-s1 rounded-lg p-4 text-right">
+            <p className="text-xs text-muted mb-1">المخاطرة الحالية</p>
+            <p className={`text-lg font-bold font-mono ${currentStop >= entry ? 'text-teal' : 'text-gold'}`}>
               {currentStop >= entry ? 'صفر — محمي ✅' : `$${currentRisk.toLocaleString()}`}
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted">
               {currentStop >= entry ? 'الوقف فوق سعر الدخول' : `${(currentRiskPct * 100).toFixed(1)}% من المحفظة`}
             </p>
           </div>
-          <div className="bg-[#0e1016] rounded-lg p-4 text-right">
-            <p className="text-xs text-gray-500 mb-1">حجم المركز</p>
-            <p className="text-lg font-bold text-white font-mono">${positionValue.toLocaleString()}</p>
-            <p className="text-xs text-gray-500">{positionPct.toFixed(1)}% من المحفظة</p>
+          <div className="bg-s1 rounded-lg p-4 text-right">
+            <p className="text-xs text-muted mb-1">حجم المركز</p>
+            <p className="text-lg font-bold text-fg font-mono">${positionValue.toLocaleString()}</p>
+            <p className="text-xs text-muted">{positionPct.toFixed(1)}% من المحفظة</p>
           </div>
         </div>
 
-        <div className="bg-[#0e1016] rounded-lg p-4">
+        <div className="bg-s1 rounded-lg p-4">
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <button type="button" onClick={handleRaiseStop} className="text-sm px-4 py-2 bg-[#1a1f2e] border border-[#1e2438] rounded-lg text-white hover:border-teal-500/50 transition-colors">
+            <button type="button" onClick={handleRaiseStop} className="text-sm px-4 py-2 bg-s3 border border-border rounded-lg text-fg hover:border-teal/50 transition-colors">
               ↑ تطبيق
             </button>
             <div className="flex items-center gap-3">
@@ -1060,25 +1081,25 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
                 step="0.01"
                 value={newStopInput}
                 onChange={(e) => setNewStopInput(e.target.value)}
-                className="w-28 bg-[#141720] border border-[#1e2438] rounded-lg px-3 py-2 text-white text-sm font-mono text-right focus:border-teal-500/50 outline-none"
+                className="w-28 bg-s2 border border-border rounded-lg px-3 py-2 text-fg text-sm font-mono text-right focus:border-teal/50 outline-none"
                 placeholder={String(Number(currentStop).toFixed(2))}
                 dir="ltr"
               />
-              <span className="text-sm text-gray-400">رفع الـ Stop إلى</span>
+              <span className="text-sm text-muted">رفع الـ Stop إلى</span>
             </div>
           </div>
           {newStopInput && parseFloat(newStopInput) < currentStop && (
-            <p className="text-xs text-red-400 text-right mt-2">⚠️ لا يمكن خفض الوقف — مينيرفيني: الوقف يرتفع فقط</p>
+            <p className="text-xs text-red text-right mt-2">⚠️ لا يمكن خفض الوقف — مينيرفيني: الوقف يرتفع فقط</p>
           )}
           {newStopInput && parseFloat(newStopInput) >= entry && (
-            <p className="text-xs text-teal-400 text-right mt-2">✅ ستحوّل الصفقة لـ &quot;محمية&quot; — لا مخاطرة</p>
+            <p className="text-xs text-teal text-right mt-2">✅ ستحوّل الصفقة لـ &quot;محمية&quot; — لا مخاطرة</p>
           )}
           {stopHistory.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-[#1e2438]">
-              <p className="text-xs text-gray-500 mb-2 text-right">تاريخ تحريك الوقف:</p>
+            <div className="mt-3 pt-3 border-t border-border">
+              <p className="text-xs text-muted mb-2 text-right">تاريخ تحريك الوقف:</p>
               <div className="flex gap-2 flex-wrap justify-end">
                 {[...stopHistory].reverse().map((s, i) => (
-                  <span key={i} className="text-xs bg-[#141720] px-2 py-1 rounded text-gray-400 font-mono">
+                  <span key={i} className="text-xs bg-s2 px-2 py-1 rounded text-muted font-mono">
                     ${Number(s.to ?? s.from).toFixed(2)} · {s.date ? new Date(s.date).toLocaleDateString('ar-SA') : ''}
                   </span>
                 ))}
@@ -1089,40 +1110,40 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
       </div>
 
       {/* ═══ PYRAMIDING (existing logic, new style) ═══ */}
-      <div className="p-5 border-b border-[#1e2438]">
-        <h3 className="text-xs font-semibold text-gray-400 mb-4 flex items-center gap-2">
+      <div className="p-5 border-b border-border">
+        <h3 className="text-xs font-semibold text-muted mb-4 flex items-center gap-2">
           <span>🔺</span> هرم المركز (Pyramiding)
         </h3>
-        <p className="text-xs text-gray-500 mb-2">الحالي: <span className="font-mono text-white">{totalShares} سهم</span> @ متوسط <span className="font-mono text-[#f0b429]">${avgCost.toFixed(2)}</span></p>
+        <p className="text-xs text-muted mb-2">الحالي: <span className="font-mono text-fg">{totalShares} سهم</span> @ متوسط <span className="font-mono text-gold">${avgCost.toFixed(2)}</span></p>
         <div className="flex flex-wrap gap-4">
-          <div className={`bg-[#0e1016] rounded-lg p-4 ${canAdd1 ? '' : 'opacity-60'}`}>
-            <p className="text-xs text-gray-500 mb-1">إضافة 1</p>
-            <p className="text-sm font-mono text-white mb-2">أضف {addShares} سهم @ ${add1Price.toFixed(2)}+</p>
-            <button type="button" disabled={!canAdd1} onClick={() => setPyramidModal({ addIndex: 1, suggestedPrice: add1Price, suggestedShares: addShares })} className="px-3 py-1.5 rounded bg-[#f0b429]/20 text-[#f0b429] text-xs disabled:opacity-50">تسجيل إضافة</button>
+          <div className={`bg-s1 rounded-lg p-4 ${canAdd1 ? '' : 'opacity-60'}`}>
+            <p className="text-xs text-muted mb-1">إضافة 1</p>
+            <p className="text-sm font-mono text-fg mb-2">أضف {addShares} سهم @ ${add1Price.toFixed(2)}+</p>
+            <button type="button" disabled={!canAdd1} onClick={() => setPyramidModal({ addIndex: 1, suggestedPrice: add1Price, suggestedShares: addShares })} className="px-3 py-1.5 rounded bg-gold/20 text-gold text-xs disabled:opacity-50">تسجيل إضافة</button>
           </div>
-          <div className={`bg-[#0e1016] rounded-lg p-4 ${canAdd2 ? '' : 'opacity-60'}`}>
-            <p className="text-xs text-gray-500 mb-1">إضافة 2</p>
-            <p className="text-sm font-mono text-white mb-2">أضف {addShares} سهم @ ${add2Price.toFixed(2)}+</p>
-            <button type="button" disabled={!canAdd2} onClick={() => setPyramidModal({ addIndex: 2, suggestedPrice: add2Price, suggestedShares: addShares })} className="px-3 py-1.5 rounded bg-[#f0b429]/20 text-[#f0b429] text-xs disabled:opacity-50">تسجيل إضافة</button>
+          <div className={`bg-s1 rounded-lg p-4 ${canAdd2 ? '' : 'opacity-60'}`}>
+            <p className="text-xs text-muted mb-1">إضافة 2</p>
+            <p className="text-sm font-mono text-fg mb-2">أضف {addShares} سهم @ ${add2Price.toFixed(2)}+</p>
+            <button type="button" disabled={!canAdd2} onClick={() => setPyramidModal({ addIndex: 2, suggestedPrice: add2Price, suggestedShares: addShares })} className="px-3 py-1.5 rounded bg-gold/20 text-gold text-xs disabled:opacity-50">تسجيل إضافة</button>
           </div>
         </div>
       </div>
 
       {/* Exit plan (collapsible) */}
       {strategy && exitRules && (
-        <div className="border-b border-[#1e2438]">
-          <button type="button" onClick={() => setExitPlanCollapsed(!exitPlanCollapsed)} className="w-full px-6 py-3 flex items-center justify-between bg-[#0e1016] text-right text-xs font-semibold text-gray-400 hover:bg-[#141720]">
+        <div className="border-b border-border">
+          <button type="button" onClick={() => setExitPlanCollapsed(!exitPlanCollapsed)} className="w-full px-6 py-3 flex items-center justify-between bg-s1 text-right text-xs font-semibold text-muted hover:bg-s2">
             <span>📋 خطة الخروج</span>
             <span>{exitPlanCollapsed ? '▾' : '▴'}</span>
           </button>
           {!exitPlanCollapsed && (
             <div className="p-5 bg-s1 text-sm space-y-4">
               <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-xs text-gray-500">R حالي:</span>
+                <span className="text-xs text-muted">R حالي:</span>
                 <span className="font-mono font-medium text-teal">+{Number(currentR).toFixed(1)}R</span>
               </div>
               <div className="relative pt-2 pb-6">
-                <div className="h-2 rounded-full overflow-hidden bg-s2 flex" style={{ maxWidth: '100%' }}>
+                <div className="h-2 overflow-hidden bg-s2 flex" style={{ maxWidth: '100%' }}>
                   {rBarTicks.slice(0, -1).map((r, i) => (
                     <div key={r} className="flex-1 min-w-0 flex items-center justify-center relative" style={{ width: `${((rBarTicks[i + 1] - r) / maxR) * 100}%` }}>
                       <div className={`h-full flex-1 ${currentR >= rBarTicks[i + 1] ? 'bg-teal/80' : currentR >= r ? 'bg-gold/60' : 'bg-s2'}`} />
@@ -1130,20 +1151,20 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
                   ))}
                   <div className="flex-1 min-w-0 bg-s2" style={{ width: `${((maxR - 5) / maxR) * 100}%` }} />
                 </div>
-                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                <div className="flex justify-between text-xs text-muted mt-1">
                   {rBarTicks.map((r) => (
                     <span key={r}>{r === 0 ? '0R' : `+${r}R`}</span>
                   ))}
                 </div>
                 <div className="mt-3">
-                  <p className="text-xs font-semibold text-gray-400 mb-2">🎯 أهداف الخروج الجزئي</p>
+                  <p className="text-xs font-semibold text-muted mb-2">🎯 أهداف الخروج الجزئي</p>
                   {partialExitsList.map((pe) => {
                     const isDone = tradePartialExits.some((x) => x.atR === pe.atR);
                     const exitPrice = entry + riskPerR * pe.atR;
                     const exitShares = Math.floor((totalShares || initialShares) * (pe.pct / 100));
                     return (
-                      <div key={pe.id} className="flex flex-wrap items-center gap-2 py-1.5 border-b border-[#1e2438]/50 last:border-0">
-                        <span className="text-xs text-gray-500">خروج {pe.pct}% عند +{pe.atR}R = ${exitPrice.toFixed(2)} = {exitShares} سهم</span>
+                      <div key={pe.id} className="flex flex-wrap items-center gap-2 py-1.5 border-b border-border/50 last:border-0">
+                        <span className="text-xs text-muted">خروج {pe.pct}% عند +{pe.atR}R = ${exitPrice.toFixed(2)} = {exitShares} سهم</span>
                         {isDone ? <span className="text-teal text-xs">تم ✓</span> : (
                           <button type="button" onClick={() => setPartialExitModal({ atR: pe.atR, pct: pe.pct, suggestedPrice: exitPrice, suggestedShares: exitShares })} className="px-2 py-0.5 rounded bg-teal/20 text-teal text-xs">تم البيع</button>
                         )}
@@ -1153,13 +1174,13 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
                 </div>
                 {behaviorExitsList.length > 0 && (
                   <div className="mt-3">
-                    <p className="text-xs font-semibold text-red-400/90 mb-2">راقب للخروج الكامل:</p>
+                    <p className="text-xs font-semibold text-red/90 mb-2">راقب للخروج الكامل:</p>
                     <ul className="space-y-1">
                       {behaviorExitsList.map((be) => (
                         <li key={be.id}>
                           <label className="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" checked={!!behaviorExitsChecked[be.id]} onChange={(e) => setBehaviorExitChecked(be.id, e.target.checked)} className="rounded" />
-                            <span className={`text-xs ${behaviorExitsChecked[be.id] ? 'text-red-400' : 'text-gray-500'}`}>{be.text}</span>
+                            <span className={`text-xs ${behaviorExitsChecked[be.id] ? 'text-red' : 'text-muted'}`}>{be.text}</span>
                           </label>
                         </li>
                       ))}
@@ -1175,10 +1196,10 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
       {/* ═══ SECTION 4: DAILY NOTES ═══ */}
       <div className="p-5">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <button type="button" onClick={saveDailyNote} className="text-xs px-3 py-1.5 bg-[#f0b429] text-black rounded font-semibold hover:bg-[#f0b429]/90">
+          <button type="button" onClick={saveDailyNote} className="text-xs px-3 py-1.5 bg-gold text-on-primary rounded font-semibold hover:bg-gold-hover">
             💾 حفظ ملاحظة اليوم
           </button>
-          <h3 className="text-xs font-semibold text-gray-400 flex items-center gap-2">
+          <h3 className="text-xs font-semibold text-muted flex items-center gap-2">
             <span>📝</span> ملاحظات يومية
           </h3>
         </div>
@@ -1186,7 +1207,7 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
           value={todayNote}
           onChange={(e) => setTodayNote(e.target.value)}
           placeholder="ملاحظة اليوم..."
-          className="w-full bg-[#0e1016] border border-[#1e2438] rounded-lg p-3 text-sm text-gray-300 placeholder-gray-600 resize-none focus:border-[#f0b429]/50 outline-none text-right"
+          className="w-full bg-s1 border border-border rounded-lg p-3 text-sm text-fg placeholder-muted-subtle resize-none focus:border-gold/50 outline-none text-right"
           rows={3}
           dir="rtl"
         />
@@ -1194,10 +1215,10 @@ function OpenTradeCard({ stock, strategies = [], portfolioSize = 0, onUpdateStoc
           <div className="mt-3 space-y-2">
             {pastNotes.slice(-3).reverse().map((note, i) => (
               <div key={i} className="flex gap-3 text-right">
-                <div className="flex-1 bg-[#0e1016] rounded-lg px-3 py-2">
-                  <p className="text-xs text-gray-300">{note.text}</p>
+                <div className="flex-1 bg-s1 rounded-lg px-3 py-2">
+                  <p className="text-xs text-fg">{note.text}</p>
                 </div>
-                <span className="text-xs text-gray-600 pt-2 whitespace-nowrap">{note.date}</span>
+                <span className="text-xs text-muted pt-2 whitespace-nowrap">{note.date}</span>
               </div>
             ))}
           </div>
@@ -1253,7 +1274,7 @@ function PyramidAddModal({ suggestedPrice, suggestedShares, onClose, onConfirm }
         </div>
         <div className="flex gap-2 justify-end">
           <button type="button" onClick={onClose} className="px-3 py-1.5 rounded border border-border text-sm">إلغاء</button>
-          <button type="submit" className="px-3 py-1.5 rounded bg-gold text-black font-medium text-sm">حفظ</button>
+          <button type="submit" className="px-3 py-1.5 rounded bg-gold text-on-primary font-medium text-sm">حفظ</button>
         </div>
       </form>
     </Modal>
@@ -1282,7 +1303,7 @@ function PartialExitModal({ atR, pct, suggestedPrice, suggestedShares, onClose, 
         </div>
         <div className="flex gap-2 justify-end">
           <button type="button" onClick={onClose} className="px-3 py-1.5 rounded border border-border text-sm">إلغاء</button>
-          <button type="submit" className="px-3 py-1.5 rounded bg-teal text-white font-medium text-sm">حفظ</button>
+          <button type="submit" className="px-3 py-1.5 rounded bg-teal text-fg font-medium text-sm">حفظ</button>
         </div>
       </form>
     </Modal>

@@ -7,22 +7,22 @@ export const defaultTrendState = () => ({
 });
 
 const INDICATOR_META = {
-  price: { type: 'price', label: 'السعر', icon: '📈', color: '#06d6a0' },
-  rsi: { type: 'rsi', label: 'RSI', icon: '📊', color: '#118ab2' },
-  macd: { type: 'macd', label: 'MACD', icon: '📉', color: '#9b5de5' },
-  volume: { type: 'volume', label: 'الحجم', icon: '📦', color: '#f0b429' },
-  rs: { type: 'rs', label: 'RS Rating', icon: '⭐', color: '#ff9500' },
-  custom: { type: 'custom', label: '', icon: '✏️', color: '#4a5578' },
-  stochastic: { type: 'stochastic', label: 'Stochastic', icon: '〰', color: '#118ab2' },
-  bollinger: { type: 'bollinger', label: 'Bollinger Bands', icon: '📐', color: '#4a5578' },
-  atr: { type: 'atr', label: 'ATR', icon: '📏', color: '#4a5578' },
-  adx: { type: 'adx', label: 'ADX', icon: '🔷', color: '#4a5578' },
-  williams: { type: 'williams', label: "Williams %R", icon: '⚪', color: '#4a5578' },
-  cci: { type: 'cci', label: 'CCI', icon: '⚪', color: '#4a5578' },
+  price: { type: 'price', label: 'السعر', icon: '📈', color: '#24a148' },
+  rsi: { type: 'rsi', label: 'RSI', icon: '📊', color: '#0f62fe' },
+  macd: { type: 'macd', label: 'MACD', icon: '📉', color: '#0043ce' },
+  volume: { type: 'volume', label: 'الحجم', icon: '📦', color: '#161616' },
+  rs: { type: 'rs', label: 'RS Rating', icon: '⭐', color: '#f1c21b' },
+  custom: { type: 'custom', label: '', icon: '✏️', color: '#525252' },
+  stochastic: { type: 'stochastic', label: 'Stochastic', icon: '〰', color: '#0f62fe' },
+  bollinger: { type: 'bollinger', label: 'Bollinger Bands', icon: '📐', color: '#525252' },
+  atr: { type: 'atr', label: 'ATR', icon: '📏', color: '#525252' },
+  adx: { type: 'adx', label: 'ADX', icon: '🔷', color: '#525252' },
+  williams: { type: 'williams', label: "Williams %R", icon: '⚪', color: '#525252' },
+  cci: { type: 'cci', label: 'CCI', icon: '⚪', color: '#525252' },
 };
 
 export function getIndicatorMeta(type) {
-  return INDICATOR_META[type] || { type, label: type, icon: '●', color: '#4a5578' };
+  return INDICATOR_META[type] || { type, label: type, icon: '●', color: '#525252' };
 }
 
 export function createIndicatorBlock(type, overrides = {}) {

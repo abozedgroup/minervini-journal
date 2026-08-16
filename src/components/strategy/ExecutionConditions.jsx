@@ -132,7 +132,7 @@ function ExecutionItemRow({ item, parseTextWithNumber, isEditing, onStartEdit, o
       <button
         type="button"
         onClick={onToggle}
-        className={`shrink-0 w-[22px] h-[22px] rounded flex items-center justify-center text-xs ${item.enabled ? 'bg-teal text-white' : 'bg-s3 text-muted'}`}
+        className={`shrink-0 w-[22px] h-[22px] rounded flex items-center justify-center text-xs ${item.enabled ? 'bg-teal text-fg' : 'bg-s3 text-muted'}`}
       >
         {item.enabled ? '✓' : '○'}
       </button>

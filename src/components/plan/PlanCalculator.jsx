@@ -151,7 +151,7 @@ const PlanCalculator = ({
             key={p}
             type="button"
             onClick={() => setRiskPct(p)}
-            className={`px-2 py-1 rounded text-xs font-mono ${riskPct === p ? 'bg-gold text-black' : 'bg-s2 border border-border text-muted'}`}
+            className={`px-2 py-1 rounded text-xs font-mono ${riskPct === p ? 'bg-gold text-on-primary' : 'bg-s2 border border-border text-muted'}`}
           >
             {p}%
           </button>
@@ -178,7 +178,7 @@ const PlanCalculator = ({
             <div><span className="text-muted">قيمة المركز</span><div className="font-mono">{plan.positionValue != null ? `$${plan.positionValue?.toLocaleString()} (${plan.positionPct}%)` : '—'}</div></div>
           </div>
           {showPositionWarning && (
-            <div className="rounded p-2 bg-gold/20 border border-gold/50 text-amber-200 text-xs">
+            <div className="rounded p-2 bg-gold/20 border border-gold/50 text-fg text-xs">
               ⚠️ المركز {plan.positionPct}% — يتجاوز 25% الموصى به. قلّص نسبة المخاطرة أو انتظر setup أفضل.
             </div>
           )}
@@ -188,7 +188,7 @@ const PlanCalculator = ({
             </div>
           )}
           {showRrInfo && (
-            <div className="rounded p-2 bg-gold/10 border border-gold/30 text-amber-200 text-xs">
+            <div className="rounded p-2 bg-gold/10 border border-gold/30 text-fg text-xs">
               ℹ️ R:R مقبول — المثالي 3:1 وأعلى
             </div>
           )}

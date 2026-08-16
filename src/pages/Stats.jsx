@@ -126,7 +126,7 @@ export default function Stats({ user }) {
   return (
     <div className="min-h-screen p-6" dir="rtl">
       <header className="mb-6">
-        <h1 className="font-display text-2xl text-gold">◎ الإحصائيات — أداء R</h1>
+        <h1 className="font-display text-[32px] leading-[1.25] text-fg">الإحصائيات</h1>
         <p className="text-muted text-sm mt-1">مقاييس النظام بناءً على R-Multiples</p>
       </header>
 
@@ -134,40 +134,40 @@ export default function Stats({ user }) {
       {metrics ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
           <div className="lg:col-span-2 bg-s1 border border-border rounded-xl p-5">
-            <p className="text-xs text-gray-500 mb-1">التوقع الرياضي (Expectancy)</p>
+            <p className="text-xs text-muted mb-1">التوقع الرياضي (Expectancy)</p>
             <p className={`text-2xl font-bold font-mono ${metrics.expectancy >= 0 ? 'text-teal' : 'text-red'}`}>
               {metrics.expectancy.toFixed(2)}R
             </p>
-            <p className="text-xs text-gray-500 mt-1">كم R تكسب في المتوسط لكل صفقة</p>
+            <p className="text-xs text-muted mt-1">كم R تكسب في المتوسط لكل صفقة</p>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-5">
-            <p className="text-xs text-gray-500 mb-1">عامل الربح</p>
+            <p className="text-xs text-muted mb-1">عامل الربح</p>
             <p className={`text-2xl font-bold font-mono ${
               metrics.profitFactor >= 1.5 ? 'text-teal' : metrics.profitFactor >= 1 ? 'text-gold' : 'text-red'
             }`}>
               {metrics.profitFactor === Infinity ? '∞' : metrics.profitFactor.toFixed(2)}
             </p>
-            <p className="text-xs text-gray-500 mt-1">&gt; 1.5 = جيد | &gt; 2.0 = ممتاز</p>
+            <p className="text-xs text-muted mt-1">&gt; 1.5 = جيد | &gt; 2.0 = ممتاز</p>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-5">
-            <p className="text-xs text-gray-500 mb-1">جودة النظام (SQN)</p>
+            <p className="text-xs text-muted mb-1">جودة النظام (SQN)</p>
             <p className="text-2xl font-bold font-mono text-fg">{metrics.sqn.toFixed(2)}</p>
-            <p className="text-xs text-gray-500 mt-1">{metrics.sqnLabel}</p>
+            <p className="text-xs text-muted mt-1">{metrics.sqnLabel}</p>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-5">
-            <p className="text-xs text-gray-500 mb-1">نسبة الفوز</p>
+            <p className="text-xs text-muted mb-1">نسبة الفوز</p>
             <p className="text-2xl font-bold font-mono text-fg">{(metrics.winRate * 100).toFixed(1)}%</p>
-            <p className="text-xs text-gray-500 mt-1">تعادل عند {(metrics.breakevenAt2R * 100).toFixed(0)}% (لـ 2R)</p>
+            <p className="text-xs text-muted mt-1">تعادل عند {(metrics.breakevenAt2R * 100).toFixed(0)}% (لـ 2R)</p>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-5">
-            <p className="text-xs text-gray-500 mb-1">متوسط الربح</p>
+            <p className="text-xs text-muted mb-1">متوسط الربح</p>
             <p className="text-2xl font-bold font-mono text-teal">+{metrics.avgWinR.toFixed(2)}R</p>
-            <p className="text-xs text-gray-500 mt-1">مقابل خسارة {Math.abs(metrics.avgLossR).toFixed(2)}R</p>
+            <p className="text-xs text-muted mt-1">مقابل خسارة {Math.abs(metrics.avgLossR).toFixed(2)}R</p>
           </div>
           <div className="bg-s1 border border-border rounded-xl p-5">
-            <p className="text-xs text-gray-500 mb-1">نسبة الكسب/الخسارة</p>
+            <p className="text-xs text-muted mb-1">نسبة الكسب/الخسارة</p>
             <p className="text-2xl font-bold font-mono text-fg">{metrics.payoffRatio.toFixed(2)}:1</p>
-            <p className="text-xs text-gray-500 mt-1">ربح مقابل كل وحدة خسارة</p>
+            <p className="text-xs text-muted mt-1">ربح مقابل كل وحدة خسارة</p>
           </div>
         </div>
       ) : (
@@ -188,7 +188,7 @@ export default function Stats({ user }) {
                   <div className="flex-1 h-6 bg-s2 rounded overflow-hidden">
                     <div
                       className={`h-full rounded transition-all ${
-                        b.min < 0 ? 'bg-red-500/80' : 'bg-teal-500/80'
+                        b.min < 0 ? 'bg-red/80' : 'bg-teal/80'
                       }`}
                       style={{ width: `${(b.count / maxDistCount) * 100}%` }}
                     />
@@ -210,7 +210,7 @@ export default function Stats({ user }) {
                   return (
                     <div
                       key={i}
-                      className="flex-1 min-w-0 bg-teal-500/70 rounded-t transition-all hover:bg-teal-400"
+                      className="flex-1 min-w-0 bg-teal/70 rounded-t transition-all hover:bg-teal"
                       style={{ height: `${pct}%`, minHeight: r >= 0 ? '2px' : '0' }}
                       title={`${r.toFixed(2)}R`}
                     />
@@ -331,45 +331,45 @@ export default function Stats({ user }) {
         <h3 className="text-gold font-medium mb-4">محاكي الأداء — ماذا لو؟</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           <div>
-            <label className="block text-xs text-gray-500 mb-1">نسبة الفوز %</label>
+            <label className="block text-xs text-muted mb-1">نسبة الفوز %</label>
             <input type="range" min="20" max="80" value={simWinRate} onChange={(e) => setSimWinRate(Number(e.target.value))} className="w-full" />
             <span className="text-sm font-mono text-fg">{simWinRate}%</span>
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-1">متوسط ربح (R)</label>
+            <label className="block text-xs text-muted mb-1">متوسط ربح (R)</label>
             <input type="range" min="1" max="6" step="0.25" value={simAvgWinR} onChange={(e) => setSimAvgWinR(Number(e.target.value))} className="w-full" />
             <span className="text-sm font-mono text-fg">{simAvgWinR}R</span>
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-1">متوسط خسارة (R)</label>
+            <label className="block text-xs text-muted mb-1">متوسط خسارة (R)</label>
             <input type="range" min="0.5" max="2" step="0.1" value={simAvgLossR} onChange={(e) => setSimAvgLossR(Number(e.target.value))} className="w-full" />
             <span className="text-sm font-mono text-fg">{simAvgLossR}R</span>
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-1">صفقات/سنة</label>
+            <label className="block text-xs text-muted mb-1">صفقات/سنة</label>
             <input type="range" min="20" max="200" value={simTradesPerYear} onChange={(e) => setSimTradesPerYear(Number(e.target.value))} className="w-full" />
             <span className="text-sm font-mono text-fg">{simTradesPerYear}</span>
           </div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 p-4 bg-s2 rounded-lg">
           <div>
-            <p className="text-xs text-gray-500">التوقع</p>
+            <p className="text-xs text-muted">التوقع</p>
             <p className={`font-mono font-bold ${simExpectancy >= 0 ? 'text-teal' : 'text-red'}`}>{simExpectancy.toFixed(2)}R</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500">العائد السنوي تقريبي</p>
+            <p className="text-xs text-muted">العائد السنوي تقريبي</p>
             <p className="font-mono font-bold text-fg">{simAnnualPct.toFixed(1)}%</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500">عامل الربح</p>
+            <p className="text-xs text-muted">عامل الربح</p>
             <p className="font-mono font-bold text-fg">{simPf.toFixed(2)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500">نسبة فوز التعادل</p>
+            <p className="text-xs text-muted">نسبة فوز التعادل</p>
             <p className="font-mono font-bold text-fg">{simBreakevenWR.toFixed(0)}%</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500">بمحفظة $100,000</p>
+            <p className="text-xs text-muted">بمحفظة $100,000</p>
             <p className="font-mono font-bold text-teal">${simPortfolio100k.toLocaleString(undefined, { maximumFractionDigits: 0 })} سنوياً</p>
           </div>
         </div>

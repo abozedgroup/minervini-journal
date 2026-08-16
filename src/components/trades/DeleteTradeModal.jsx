@@ -30,7 +30,7 @@ export default function DeleteTradeModal({ trade, onConfirm, onClose }) {
           {error && <p className="text-red text-sm mt-1">أدخل سبب الحذف</p>}
           <div className="flex gap-2 justify-end mt-4">
             <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border text-fg hover:bg-s2">إلغاء</button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-red text-white font-bold hover:bg-red/90">🗑 تأكيد الحذف</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-red text-fg font-bold hover:bg-red/90">🗑 تأكيد الحذف</button>
           </div>
         </form>
       </div>

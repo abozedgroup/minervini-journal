@@ -77,7 +77,7 @@ export default function Sepa({ user }) {
   return (
     <div className="min-h-screen p-6">
       <header className="mb-6">
-        <h1 className="font-display text-2xl text-gold">✦ SEPA Checker</h1>
+        <h1 className="font-display text-[32px] leading-[1.25] text-fg">SEPA Checker</h1>
         <p className="text-muted text-sm mt-1">تحقق من معايير SEPA يدوياً (بدون بيانات حية)</p>
       </header>
 
@@ -90,7 +90,7 @@ export default function Sepa({ user }) {
           className="bg-s2 border border-border rounded-lg px-4 py-2 text-fg font-mono min-w-[120px]"
           dir="ltr"
         />
-        <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-black font-bold hover:bg-gold/90">
+        <button type="submit" className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold hover:bg-gold-hover">
           فحص ✦
         </button>
       </form>
@@ -119,7 +119,7 @@ export default function Sepa({ user }) {
                 <button
                   type="button"
                   onClick={addToWatchlist}
-                  className="px-4 py-2 rounded-lg bg-teal text-black font-bold hover:bg-teal/90"
+                  className="px-4 py-3 min-h-12 bg-teal text-on-primary hover:bg-teal/90"
                 >
                   إضافة للـ Watchlist
                 </button>

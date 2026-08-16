@@ -72,7 +72,7 @@ export default function PortfolioSetupModal({ onSave }) {
           <button
             type="submit"
             disabled={!canSubmit}
-            className="w-full px-4 py-2 rounded-lg bg-gold text-black font-bold disabled:opacity-50"
+            className="w-full px-4 py-2 rounded-lg bg-gold text-on-primary font-bold disabled:opacity-50"
           >
             بدء التداول
           </button>

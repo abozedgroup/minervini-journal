@@ -200,13 +200,13 @@ export default function Strategies({ user }) {
     <div className="min-h-screen">
       {view === 'list' && (
         <>
-          <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur border-b border-border px-6 py-4 flex items-center justify-between flex-wrap gap-2">
-            <h1 className="font-display text-xl text-fg">⬡ Strategy Builder</h1>
+          <header className="sticky top-0 z-10 bg-canvas border-b border-border h-12 px-6 flex items-center justify-between flex-wrap gap-2">
+            <h1 className="text-sm text-fg">بناء الاستراتيجية</h1>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setView('list')} className="px-4 py-2 rounded-lg border border-border text-fg hover:bg-s2">
+              <button type="button" onClick={() => setView('list')} className="px-4 py-2 border border-border text-fg hover:bg-s2 text-sm">
                 قائمة الاستراتيجيات
               </button>
-              <button type="button" onClick={() => openBuilder()} className="px-4 py-2 rounded-lg bg-gold text-black font-bold hover:bg-gold/90">
+              <button type="button" onClick={() => openBuilder()} className="px-4 py-2 bg-gold text-on-primary text-sm hover:bg-gold-hover">
                 + بناء استراتيجية
               </button>
             </div>
@@ -306,7 +306,7 @@ export default function Strategies({ user }) {
             <input type="text" readOnly value={shareUrl} className="w-full bg-s2 border border-border rounded-lg px-3 py-2 text-fg text-sm" dir="ltr" />
             <div className="flex gap-2">
               <button type="button" onClick={() => { navigator.clipboard.writeText(shareUrl); showToast('تم النسخ مجدداً'); }} className="px-4 py-2 rounded-lg border border-gold text-gold hover:bg-gold/10">نسخ مجدداً</button>
-              <button type="button" onClick={() => setShareStrategy(null)} className="px-4 py-2 rounded-lg bg-gold text-black font-bold">إغلاق</button>
+              <button type="button" onClick={() => setShareStrategy(null)} className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold">إغلاق</button>
             </div>
           </div>
         </Modal>
@@ -346,7 +346,7 @@ export default function Strategies({ user }) {
                   setSelectedStrategy(newStrategy);
                   setView('detail');
                 }}
-                className="px-4 py-2 rounded-lg bg-gold text-black font-bold"
+                className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold"
               >
                 استيراد ونسخ
               </button>
@@ -490,7 +490,7 @@ function StrategyBuilder({ formData, setFormData, currentStep, setCurrentStep, o
             type="button"
             onClick={() => setCurrentStep(i + 1)}
             className={`shrink-0 px-3 py-2 rounded-lg text-sm font-medium ${
-              currentStep === i + 1 ? 'bg-gold text-black' : 'bg-s2 text-muted'
+              currentStep === i + 1 ? 'bg-gold text-on-primary' : 'bg-s2 text-muted'
             }`}
           >
             {label}
@@ -746,7 +746,7 @@ function StrategyBuilder({ formData, setFormData, currentStep, setCurrentStep, o
                   <span className="text-muted">نقاط الأساسيات:</span>
                   <span className={`font-mono font-medium ${pct >= 70 ? 'text-teal' : pct >= 40 ? 'text-gold' : 'text-red'}`}>{active}/{total}</span>
                 </div>
-                <div className="h-2 rounded-full overflow-hidden bg-s2">
+                <div className="h-2 overflow-hidden bg-s2">
                   <div className={`h-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
                 </div>
               </div>
@@ -893,14 +893,14 @@ function StrategyBuilder({ formData, setFormData, currentStep, setCurrentStep, o
               </ul>
             </div>
           )}
-          <button type="button" onClick={onSave} className="w-full py-3 rounded-xl bg-gold text-black font-bold text-lg">💾 حفظ الاستراتيجية</button>
+          <button type="button" onClick={onSave} className="w-full py-3 rounded-xl bg-gold text-on-primary font-bold text-lg">💾 حفظ الاستراتيجية</button>
         </div>
       )}
 
       <div className="flex justify-between mt-8">
         <button type="button" onClick={() => setCurrentStep((s) => Math.max(1, s - 1))} disabled={currentStep === 1} className="px-4 py-2 rounded-lg border border-border text-fg disabled:opacity-50">السابق</button>
         {currentStep < 5 ? (
-          <button type="button" onClick={() => setCurrentStep((s) => Math.min(5, s + 1))} className="px-4 py-2 rounded-lg bg-gold text-black font-bold">التالي</button>
+          <button type="button" onClick={() => setCurrentStep((s) => Math.min(5, s + 1))} className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold">التالي</button>
         ) : null}
       </div>
     </div>

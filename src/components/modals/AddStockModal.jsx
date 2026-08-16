@@ -74,9 +74,9 @@ export default function AddStockModal({ open, onClose, onSave }) {
             dir="ltr"
             autoFocus
           />
-          {loading && <p className="text-xs text-gray-500 mt-1">جاري التحقق...</p>}
-          {stockName && !tickerError && <p className="text-xs text-teal-400 mt-1">✓ {stockName}</p>}
-          {tickerError && <p className="text-xs text-red-400 mt-1">⚠️ رمز غير موجود</p>}
+          {loading && <p className="text-xs text-muted mt-1">جاري التحقق...</p>}
+          {stockName && !tickerError && <p className="text-xs text-teal mt-1">✓ {stockName}</p>}
+          {tickerError && <p className="text-xs text-red mt-1">⚠️ رمز غير موجود</p>}
         </div>
 
         <div>
@@ -88,7 +88,7 @@ export default function AddStockModal({ open, onClose, onSave }) {
                 type="button"
                 onClick={() => setStyle(s)}
                 className={`px-3 py-1.5 rounded text-xs border ${
-                  style === s ? 'border-[#f0b429] bg-[#f0b429]/10 text-[#f0b429]' : 'border-[#1e2438] text-gray-400'
+                  style === s ? 'border-gold bg-gold/10 text-gold' : 'border-border text-muted'
                 }`}
               >
                 {STYLE_LABELS[s]}
@@ -102,14 +102,14 @@ export default function AddStockModal({ open, onClose, onSave }) {
           <div className="flex gap-1">
             {[1, 2, 3].map((s) => (
               <button key={s} type="button" onClick={() => setStars(s)} className="p-0.5 focus:outline-none">
-                <span className={s <= stars ? 'text-[#f0b429]' : 'text-gray-600'}>★</span>
+                <span className={s <= stars ? 'text-gold' : 'text-muted'}>★</span>
               </button>
             ))}
           </div>
         </div>
 
         <div>
-          <label className="block text-muted text-sm mb-1">سبب الاهتمام <span className="text-gray-500">(اختياري)</span></label>
+          <label className="block text-muted text-sm mb-1">سبب الاهتمام <span className="text-muted">(اختياري)</span></label>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -124,7 +124,7 @@ export default function AddStockModal({ open, onClose, onSave }) {
           type="button"
           onClick={handleSave}
           disabled={!ticker.trim() || tickerError}
-          className="w-full py-2.5 bg-[#f0b429] text-black font-bold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full py-2.5 bg-gold text-on-primary font-bold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
         >
           إضافة للمراقبة
         </button>

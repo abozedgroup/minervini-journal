@@ -313,18 +313,18 @@ export default function SmartTradeModal({ open, onClose, username, settings, onS
             {/* R targets + breakeven + edge */}
             {targets && (
               <div className="mt-3 pt-3 border-t border-border space-y-2">
-                <h4 className="text-xs font-semibold text-gray-400">أهداف R</h4>
+                <h4 className="text-xs font-semibold text-muted">أهداف R</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
                   <div className="bg-s1 rounded-lg p-2">
-                    <p className="text-xs text-gray-500">الهدف الأدنى (2R)</p>
+                    <p className="text-xs text-muted">الهدف الأدنى (2R)</p>
                     <p className="font-mono text-gold">${targets.target2R?.toFixed(2)}</p>
                   </div>
                   <div className="bg-s1 rounded-lg p-2">
-                    <p className="text-xs text-gray-500">الهدف التاريخي (avg)</p>
+                    <p className="text-xs text-muted">الهدف التاريخي (avg)</p>
                     <p className="font-mono text-fg">${targets.targetAvg?.toFixed(2)}</p>
                   </div>
                   <div className="bg-s1 rounded-lg p-2">
-                    <p className="text-xs text-gray-500">الهدف المثالي (3R)</p>
+                    <p className="text-xs text-muted">الهدف المثالي (3R)</p>
                     <p className="font-mono text-teal">${targets.target3R?.toFixed(2)}</p>
                   </div>
                 </div>
@@ -345,7 +345,7 @@ export default function SmartTradeModal({ open, onClose, username, settings, onS
                   <p
                     key={i}
                     className={`text-xs ${
-                      w.type === 'error' ? 'text-red' : 'text-amber-200'
+                      w.type === 'error' ? 'text-red' : 'text-fg'
                     }`}
                   >
                     {w.msg}
@@ -408,7 +408,7 @@ export default function SmartTradeModal({ open, onClose, username, settings, onS
               {slippage != null && actualEntryNum > 0 && (
                 <p
                   className={`text-sm mt-1 ${
-                    slippage.pct <= 1 ? 'text-teal' : slippage.pct <= 3 ? 'text-amber-200' : 'text-red'
+                    slippage.pct <= 1 ? 'text-teal' : slippage.pct <= 3 ? 'text-fg' : 'text-red'
                   }`}
                 >
                   انزلاق: {slippage.pct?.toFixed(2)}% من Pivot
@@ -430,7 +430,7 @@ export default function SmartTradeModal({ open, onClose, username, settings, onS
               type="button"
               onClick={handleSave}
               disabled={saveMode === 'ready' ? !canSaveReady : !canSaveOpen}
-              className="px-4 py-2 rounded-lg bg-gold text-black font-bold disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-gold text-on-primary font-bold disabled:opacity-50"
             >
               حفظ الصفقة
             </button>
