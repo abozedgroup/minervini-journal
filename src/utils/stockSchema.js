@@ -3,7 +3,7 @@
  * One source of truth; no separate trades array.
  */
 
-import { defaultPhases, defaultNotes } from './storage';
+import { defaultPhases, defaultNotes, defaultWatch } from './storage';
 
 export const STATUS = {
   WATCHING: 'watching',
@@ -81,7 +81,11 @@ export function migrateStockToPhaseModel(stock) {
   const close = stock.close
     ? { ...defaultClose(), ...stock.close }
     : defaultClose();
+  const watch = stock.watch && typeof stock.watch === 'object'
+    ? { ...defaultWatch(), ...stock.watch }
+    : defaultWatch();
   return {
+    ...stock,
     id: stock.id,
     ticker: stock.ticker,
     company: stock.company || '',
@@ -92,6 +96,7 @@ export function migrateStockToPhaseModel(stock) {
     phases: typeof phases.trend?.checks !== 'undefined' ? phases : JSON.parse(JSON.stringify(defaultPhases)),
     strategies: stock.strategies || [stock.strategy].filter(Boolean),
     readiness: stock.readiness ?? 0,
+    watch,
     plan: { ...defaultPlan(), ...plan },
     trade: stock.trade ? { ...defaultTrade(), ...stock.trade } : (status === STATUS.OPEN || status === STATUS.CLOSED ? stock.trade : undefined),
     close,
